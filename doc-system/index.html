@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>相談支援 書類作成システム</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+<style>
+  :root{
+    --paper:#FAF7F1;
+    --paper-2:#F1ECE1;
+    --ink:#20261F;
+    --ink-soft:#5B6459;
+    --line:#D9D2C2;
+    --indigo:#2B3A55;
+    --indigo-soft:#42527A;
+    --stamp:#AD3B2D;
+    --stamp-soft:#E8DAD3;
+    --ok:#3B5B45;
+    --radius:2px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"Noto Sans JP", sans-serif;
+    font-size:14px;
+    line-height:1.75;
+  }
+  .mono{font-family:"Zen Kaku Gothic Mono","Noto Sans JP",monospace; letter-spacing:.02em;}
+  h1,h2,h3{font-family:"Shippori Mincho", serif; font-weight:700; letter-spacing:.02em; margin:0;}
+  .app{display:flex; min-height:100vh;}
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    width:260px; flex-shrink:0;
+    background:var(--paper-2);
+    border-right:1px solid var(--line);
+    display:flex; flex-direction:column;
+  }
+  .brand{
+    padding:22px 20px 16px;
+    border-bottom:1px solid var(--line);
+  }
+  .brand .stamp{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:30px;height:30px;border-radius:50%;
+    border:2px solid var(--stamp); color:var(--stamp);
+    font-family:"Shippori Mincho",serif; font-weight:700; font-size:13px;
+    margin-bottom:8px;
+    transform:rotate(-6deg);
+  }
+  .brand h1{font-size:17px; color:var(--indigo); line-height:1.4;}
+  .brand p{margin:4px 0 0; font-size:11px; color:var(--ink-soft);}
+  .client-list{flex:1; overflow-y:auto; padding:10px 0;}
+  .folder-group{margin-bottom:2px;}
+  .folder-head{
+    display:flex; align-items:center; justify-content:space-between; gap:6px;
+    padding:9px 20px 7px; cursor:pointer; user-select:none;
+    font-family:"Zen Kaku Gothic Mono",monospace; font-size:11px; color:var(--ink-soft);
+    letter-spacing:.03em; border-top:1px solid var(--line);
+  }
+  .folder-head:first-child{border-top:none;}
+  .folder-head:hover{color:var(--indigo);}
+  .folder-head .fcount{background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:0 7px; font-size:10.5px;}
+  .folder-head .caret{display:inline-block; transition:transform .15s ease; margin-right:6px;}
+  .folder-head.collapsed .caret{transform:rotate(-90deg);}
+  .folder-body.collapsed{display:none;}
+  .client-item{
+    padding:11px 20px; cursor:pointer; border-left:3px solid transparent;
+    font-size:13px; color:var(--ink-soft);
+    display:flex; flex-direction:column; gap:2px;
+  }
+  .client-item:hover{background:#EDE6D6;}
+  .client-item.active{border-left-color:var(--stamp); background:#EDE6D6; color:var(--ink); font-weight:500;}
+  .client-item.closed{opacity:.55;}
+  .client-item .cname{font-size:14px;}
+  .client-item .cmeta{font-size:11px; color:var(--ink-soft);}
+  .empty-folder{padding:8px 20px 14px; font-size:11.5px; color:var(--ink-soft);}
+  .custom-doc-form{background:var(--paper-2); border:1px dashed var(--line); border-radius:var(--radius); padding:16px; margin-top:14px;}
+  .custom-doc-item{display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border:1px solid var(--line); border-radius:var(--radius); margin-top:8px; font-size:12.5px; background:#fff;}
+  .sidebar-actions{padding:14px 16px; border-top:1px solid var(--line); display:flex; flex-direction:column; gap:8px;}
+  .btn{
+    font-family:inherit; font-size:13px; padding:9px 14px; border-radius:var(--radius);
+    border:1px solid var(--indigo); background:var(--indigo); color:#fff;
+    cursor:pointer; transition:background .15s ease;
+  }
+  .btn:hover{background:var(--indigo-soft);}
+  .btn.secondary{background:transparent; color:var(--indigo); border:1px solid var(--line);}
+  .btn.secondary:hover{background:var(--paper-2); border-color:var(--indigo);}
+  .btn.danger{background:transparent; color:var(--stamp); border:1px solid var(--stamp-soft);}
+  .btn.danger:hover{background:var(--stamp-soft);}
+  .btn.small{padding:5px 10px; font-size:12px;}
+  .btn:disabled{opacity:.45; cursor:not-allowed;}
+
+  /* ---------- Main ---------- */
+  .main{flex:1; display:flex; flex-direction:column; min-width:0;}
+  .topbar{
+    display:flex; align-items:center; gap:2px; padding:0 24px;
+    border-bottom:1px solid var(--line); background:var(--paper);
+    position:sticky; top:0; z-index:5;
+  }
+  .tab{
+    padding:16px 16px 13px; cursor:pointer; font-size:13.5px; color:var(--ink-soft);
+    border-bottom:2px solid transparent; user-select:none;
+  }
+  .tab:hover{color:var(--ink);}
+  .tab.active{color:var(--indigo); border-bottom-color:var(--stamp); font-weight:500;}
+  .content{flex:1; padding:28px 32px 60px; max-width:980px; width:100%; margin:0 auto;}
+  .empty-state{padding:80px 20px; text-align:center; color:var(--ink-soft);}
+  .empty-state h2{color:var(--ink); font-size:20px; margin-bottom:10px;}
+
+  .section-title{
+    display:flex; align-items:baseline; gap:10px; margin:32px 0 14px;
+  }
+  .section-title .num{font-family:"Zen Kaku Gothic Mono",monospace; color:var(--stamp); font-size:13px;}
+  .section-title h3{font-size:15px; color:var(--indigo);}
+  .section-title:first-child{margin-top:0;}
+
+  .card{
+    background:#fff; border:1px solid var(--line); border-radius:var(--radius);
+    padding:20px 22px; margin-bottom:18px;
+  }
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:12px; color:var(--ink-soft); margin-bottom:5px;}
+  .field input, .field textarea, .field select{
+    width:100%; font-family:inherit; font-size:13.5px; color:var(--ink);
+    padding:9px 10px; border:1px solid var(--line); border-radius:var(--radius);
+    background:#fffdf9;
+  }
+  .field textarea{resize:vertical; min-height:70px; line-height:1.6;}
+  .field input:focus, .field textarea:focus, .field select:focus{outline:none; border-color:var(--indigo);}
+
+  table.support-table{width:100%; border-collapse:collapse; font-size:12.5px;}
+  table.support-table th, table.support-table td{border:1px solid var(--line); padding:6px; text-align:left; vertical-align:top;}
+  table.support-table th{background:var(--paper-2); font-weight:500; color:var(--ink-soft);}
+  table.support-table input, table.support-table select{border:none; width:100%; padding:4px; font-family:inherit; font-size:12.5px; background:transparent;}
+  table.support-table input:focus, table.support-table select:focus{outline:1px solid var(--indigo);}
+
+  .record-item{border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px; margin-bottom:10px; background:#fff;}
+  .record-item .rhead{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;}
+  .record-item .rdate{font-family:"Zen Kaku Gothic Mono",monospace; font-size:12px; color:var(--indigo);}
+  .record-item .rbody{white-space:pre-wrap; font-size:13.5px;}
+
+  .flow-steps{display:flex; flex-direction:column; gap:0; margin:6px 0 20px;}
+  .flow-steps .fstep{display:flex; gap:12px; padding:8px 0; border-bottom:1px dashed var(--line); font-size:12.5px; color:var(--ink-soft);}
+  .flow-steps .fstep .fn{font-family:"Zen Kaku Gothic Mono",monospace; color:var(--stamp); flex-shrink:0; width:16px;}
+  .flow-steps .fstep.current{color:var(--ink); font-weight:500;}
+
+  .rec-indicator{display:inline-flex; align-items:center; gap:7px; font-size:13px;}
+  .rec-dot{width:9px; height:9px; border-radius:50%; background:#999;}
+  .rec-dot.on{background:var(--stamp); animation:pulse 1.3s infinite;}
+  @keyframes pulse{0%{opacity:1;}50%{opacity:.35;}100%{opacity:1;}}
+  #liveTranscript{min-height:60px; border:1px dashed var(--line); padding:12px; font-size:13px; color:var(--ink-soft); border-radius:var(--radius); background:#fffdf9; white-space:pre-wrap;}
+
+  select.doctype{font-size:14px; padding:10px 12px; border:1px solid var(--indigo); border-radius:var(--radius); font-family:inherit; background:#fff; color:var(--indigo); font-weight:500;}
+
+  .doc-toolbar{display:flex; gap:8px; margin:14px 0; align-items:center; flex-wrap:wrap;}
+  .doc-paper{
+    background:#fff; border:1px solid var(--line); border-radius:var(--radius);
+    padding:36px 42px; box-shadow:0 1px 3px rgba(0,0,0,.04);
+  }
+  .doc-paper h1{font-size:19px; color:var(--indigo); border-bottom:2px solid var(--indigo); padding-bottom:8px; margin-bottom:16px;}
+  .doc-paper h2{font-size:15.5px; color:var(--indigo); margin-top:22px; margin-bottom:8px; border-left:4px solid var(--stamp); padding-left:8px;}
+  .doc-paper h3{font-size:13.5px; color:var(--ink); margin-top:14px; margin-bottom:6px;}
+  .doc-paper table{width:100%; border-collapse:collapse; font-size:12.5px; margin:8px 0 14px;}
+  .doc-paper th,.doc-paper td{border:1px solid var(--line); padding:6px 8px; text-align:left;}
+  .doc-paper th{background:var(--paper-2);}
+  .doc-paper p{margin:6px 0;}
+  .doc-paper ul,.doc-paper ol{margin:6px 0 6px 22px; padding:0;}
+  .doc-meta-tag{display:inline-block; font-family:"Zen Kaku Gothic Mono",monospace; font-size:11px; color:var(--ink-soft); background:var(--paper-2); padding:2px 8px; border-radius:var(--radius); margin-bottom:14px;}
+
+  .loading-msg{display:flex; align-items:center; gap:10px; color:var(--ink-soft); font-size:13px; padding:14px 0;}
+  .spinner{width:14px;height:14px;border:2px solid var(--line); border-top-color:var(--stamp); border-radius:50%; animation:spin 0.8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .doc-history-item{display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border:1px solid var(--line); border-radius:var(--radius); margin-bottom:8px; background:#fff; font-size:13px; cursor:pointer;}
+  .doc-history-item:hover{border-color:var(--indigo);}
+
+  .hint{font-size:11.5px; color:var(--ink-soft); margin-top:4px;}
+  .toast{position:fixed; bottom:24px; right:24px; background:var(--indigo); color:#fff; padding:11px 18px; border-radius:var(--radius); font-size:13px; box-shadow:0 3px 10px rgba(0,0,0,.15); z-index:100; opacity:0; transform:translateY(8px); transition:all .25s ease; pointer-events:none;}
+  .toast.show{opacity:1; transform:translateY(0);}
+
+  @media print{
+    .sidebar,.topbar,.doc-toolbar,.no-print{display:none !important;}
+    .content{padding:0; max-width:none;}
+    .doc-paper{border:none; box-shadow:none; padding:0;}
+  }
+  @media (max-width: 780px){
+    .app{flex-direction:column;}
+    .sidebar{width:100%; max-height:200px;}
+    .grid2{grid-template-columns:1fr;}
+    .content{padding:18px;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="brand">
+      <div class="stamp">相</div>
+      <h1>相談支援<br>書類作成システム</h1>
+      <p>利用者データ・面談記録・音声記録から<br>書類を自動作成</p>
+    </div>
+    <div class="client-list" id="clientList"></div>
+    <div class="sidebar-actions">
+      <button class="btn" onclick="addClient()">＋ 新しい利用者を追加</button>
+      <button class="btn secondary small" onclick="exportAll()">全データをエクスポート</button>
+      <label class="btn secondary small" style="text-align:center;">
+        インポート
+        <input type="file" accept="application/json" style="display:none" onchange="importAll(event)">
+      </label>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar" id="topbar" style="display:none;">
+      <div class="tab" data-tab="basic">基本情報</div>
+      <div class="tab" data-tab="interview">面談記録</div>
+      <div class="tab" data-tab="voice">音声記録</div>
+      <div class="tab" data-tab="generate">書類作成</div>
+      <div class="tab" data-tab="history">生成済み書類</div>
+    </div>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   データ管理
+============================================================ */
+let clients = [];
+let currentClientId = null;
+let currentTab = 'basic';
+let isRecording = false;
+let recognition = null;
+let interimBuf = '';
+let finalBuf = '';
+
+const STORAGE_KEY = 'clients-data-v1';
+const CUSTOM_DOC_KEY = 'custom-doc-types-v1';
+let customDocTypes = [];
+
+function uid(){ return (crypto.randomUUID ? crypto.randomUUID() : 'id-'+Date.now()+'-'+Math.random().toString(16).slice(2)); }
+
+const FOLDERS = {
+  new:      { label: '新規・対応中', order: 0 },
+  contract: { label: '契約手続き中', order: 1 },
+  active:   { label: 'サービス利用中', order: 2 },
+  closed:   { label: '終了・辞退', order: 3 }
+};
+let collapsedFolders = {};
+
+function newClient(name){
+  return {
+    id: uid(),
+    createdAt: new Date().toISOString(),
+    status: 'new',
+    basicInfo: {
+      createDate: todayStr(), orgName:'', staffName:'', summary:'',
+      fullName: name || '', birthDate:'', gender:'', address:'', mobilePhone:'', homePhone:'',
+      disabilityName:'', supportLevel:'',
+      familyStructure:'', socialMap:'',
+      lifeHistory:'', medicalStatus:'',
+      userWish:'', familyWish:'',
+      supportTable: []
+    },
+    interviews: [],
+    voiceRecords: [],
+    docs: []
+  };
+}
+
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+function calcAge(birthDate){
+  if(!birthDate) return '';
+  const b = new Date(birthDate); const t = new Date();
+  let age = t.getFullYear() - b.getFullYear();
+  const m = t.getMonth() - b.getMonth();
+  if(m < 0 || (m===0 && t.getDate() < b.getDate())) age--;
+  return isNaN(age) ? '' : age;
+}
+
+async function loadClients(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    clients = res && res.value ? JSON.parse(res.value) : [];
+  }catch(e){
+    clients = [];
+  }
+  clients.forEach(c=>{ if(!c.status || !FOLDERS[c.status]) c.status = 'new'; });
+  if(clients.length && !currentClientId) currentClientId = clients[0].id;
+  renderClientList();
+  renderMain();
+}
+
+let saveTimer = null;
+function saveClients(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async ()=>{
+    try{
+      await window.storage.set(STORAGE_KEY, JSON.stringify(clients), false);
+    }catch(e){
+      console.error('保存エラー', e);
+      showToast('保存に失敗しました');
+    }
+  }, 350);
+}
+
+function getCurrentClient(){
+  return clients.find(c=>c.id===currentClientId) || null;
+}
+
+async function loadCustomDocTypes(){
+  try{
+    const res = await window.storage.get(CUSTOM_DOC_KEY, false);
+    customDocTypes = res && res.value ? JSON.parse(res.value) : [];
+  }catch(e){
+    customDocTypes = [];
+  }
+}
+function saveCustomDocTypes(){
+  window.storage.set(CUSTOM_DOC_KEY, JSON.stringify(customDocTypes), false).catch(e=>{
+    console.error('保存エラー', e);
+    showToast('書類の種類の保存に失敗しました');
+  });
+}
+function getAllDocTypes(){
+  const merged = { ...DOC_TYPES };
+  customDocTypes.forEach(cd=>{
+    merged[cd.key] = {
+      label: cd.label,
+      flowStep: 'カスタム',
+      isCustom: true,
+      system: `あなたは日本の計画相談支援事業所（障害福祉サービス）で働く、経験豊富な相談支援専門員です。
+以下に渡す「利用者データ」「面談記録」「音声記録の文字起こし」をもとに、「${cd.label}」という書類を作成してください。
+
+この書類に含めるべき内容・構成についての職員からの指示は以下の通りです：
+${cd.description}
+
+出力はMarkdown形式で、見出し（#, ##）を使い、そのまま印刷・提出できる完成度の丁寧な日本語の文章にしてください。
+入力データに存在しない項目は無理に創作せず「（現時点で情報なし・要確認）」と明記してください。`
+    };
+  });
+  return merged;
+}
+
+/* ============================================================
+   汎用ヘルパー
+============================================================ */
+function getPath(obj, path){
+  return path.split('.').reduce((o,k)=> (o==null?undefined:o[k]), obj);
+}
+function setPath(obj, path, value){
+  const parts = path.split('.');
+  let o = obj;
+  for(let i=0;i<parts.length-1;i++){
+    o = o[parts[i]];
+  }
+  o[parts[parts.length-1]] = value;
+}
+function esc(s){
+  return (s||'').toString().replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ============================================================
+   クライアント一覧
+============================================================ */
+function renderClientList(){
+  const el = document.getElementById('clientList');
+  if(!clients.length){
+    el.innerHTML = '<div style="padding:20px; font-size:12.5px; color:var(--ink-soft);">利用者がまだいません。<br>「＋新しい利用者を追加」から始めてください。</div>';
+    return;
+  }
+  const folderKeys = Object.keys(FOLDERS).sort((a,b)=>FOLDERS[a].order-FOLDERS[b].order);
+  el.innerHTML = folderKeys.map(fk=>{
+    const inFolder = clients.filter(c=>c.status===fk);
+    const collapsed = !!collapsedFolders[fk];
+    const body = inFolder.length
+      ? inFolder.map(c=>{
+          const name = c.basicInfo.fullName || '(氏名未入力)';
+          const org = c.basicInfo.disabilityName || '';
+          return `<div class="client-item ${c.id===currentClientId?'active':''} ${fk==='closed'?'closed':''}" onclick="selectClient('${c.id}')">
+            <span class="cname">${esc(name)}</span>
+            <span class="cmeta">${esc(org)}</span>
+          </div>`;
+        }).join('')
+      : `<div class="empty-folder">該当する利用者はいません</div>`;
+    return `
+      <div class="folder-group">
+        <div class="folder-head ${collapsed?'collapsed':''}" onclick="toggleFolder('${fk}')">
+          <span><span class="caret">▾</span>${esc(FOLDERS[fk].label)}</span>
+          <span class="fcount">${inFolder.length}</span>
+        </div>
+        <div class="folder-body ${collapsed?'collapsed':''}">${body}</div>
+      </div>
+    `;
+  }).join('');
+}
+function toggleFolder(fk){
+  collapsedFolders[fk] = !collapsedFolders[fk];
+  renderClientList();
+}
+
+function selectClient(id){
+  currentClientId = id;
+  currentTab = 'basic';
+  renderClientList();
+  renderMain();
+}
+
+function addClient(){
+  const name = prompt('利用者の氏名を入力してください（後で変更できます）');
+  if(name===null) return;
+  const c = newClient(name.trim());
+  clients.unshift(c);
+  currentClientId = c.id;
+  currentTab = 'basic';
+  saveClients();
+  renderClientList();
+  renderMain();
+}
+
+function deleteClient(){
+  const c = getCurrentClient();
+  if(!c) return;
+  if(!confirm(`「${c.basicInfo.fullName || '(氏名未入力)'}」さんのデータを削除します。よろしいですか？この操作は取り消せません。`)) return;
+  clients = clients.filter(x=>x.id!==c.id);
+  currentClientId = clients.length ? clients[0].id : null;
+  saveClients();
+  renderClientList();
+  renderMain();
+}
+
+/* ============================================================
+   エクスポート / インポート
+============================================================ */
+function exportAll(){
+  const blob = new Blob([JSON.stringify(clients, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `soudan-shien-data-${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('エクスポートしました');
+}
+function importAll(ev){
+  const file = ev.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (e)=>{
+    try{
+      const data = JSON.parse(e.target.result);
+      if(!Array.isArray(data)) throw new Error('形式が不正です');
+      if(confirm('現在のデータに追加でインポートします。よろしいですか？')){
+        clients = clients.concat(data);
+        saveClients();
+        renderClientList();
+        renderMain();
+        showToast('インポートしました');
+      }
+    }catch(err){
+      alert('読み込みに失敗しました: '+err.message);
+    }
+  };
+  reader.readAsText(file);
+  ev.target.value = '';
+}
+
+/* ============================================================
+   メイン描画
+============================================================ */
+function renderMain(){
+  const topbar = document.getElementById('topbar');
+  const content = document.getElementById('content');
+  const c = getCurrentClient();
+
+  if(!c){
+    topbar.style.display = 'none';
+    content.innerHTML = `<div class="empty-state">
+      <h2>利用者が選択されていません</h2>
+      <p>左のサイドバーから利用者を選ぶか、「＋ 新しい利用者を追加」から登録を始めてください。</p>
+    </div>`;
+    return;
+  }
+
+  topbar.style.display = 'flex';
+  document.querySelectorAll('.tab').forEach(t=>{
+    t.classList.toggle('active', t.dataset.tab===currentTab);
+    t.onclick = ()=>{ currentTab = t.dataset.tab; renderMain(); };
+  });
+
+  if(currentTab==='basic') renderBasicTab(c, content);
+  else if(currentTab==='interview') renderInterviewTab(c, content);
+  else if(currentTab==='voice') renderVoiceTab(c, content);
+  else if(currentTab==='generate') renderGenerateTab(c, content);
+  else if(currentTab==='history') renderHistoryTab(c, content);
+}
+
+/* ============================================================
+   タブ 1: 基本情報
+============================================================ */
+function renderBasicTab(c, content){
+  const b = c.basicInfo;
+  const age = calcAge(b.birthDate);
+
+  content.innerHTML = `
+    <div class="section-title"><span class="num">00</span><h3>対応状況（フォルダ）</h3></div>
+    <div class="card">
+      <div class="field" style="max-width:280px;">
+        <label>現在の対応状況</label>
+        <select id="statusSelect">
+          ${Object.keys(FOLDERS).map(k=>`<option value="${k}" ${c.status===k?'selected':''}>${esc(FOLDERS[k].label)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="hint">対応状況を変更すると、左サイドバーの該当フォルダに自動的に振り分けられます。「終了・辞退」にすると一覧上は薄く表示され、対応中の利用者と混ざらなくなります。</div>
+    </div>
+
+    <div class="section-title"><span class="num">01</span><h3>申請者の状況（基本情報）</h3></div>
+    <div class="card grid2">
+      ${field('作成日','basicInfo.createDate', b.createDate, 'date')}
+      ${field('相談支援事業者名','basicInfo.orgName', b.orgName)}
+      ${field('計画作成担当者','basicInfo.staffName', b.staffName)}
+      <div></div>
+    </div>
+
+    <div class="section-title"><span class="num">02</span><h3>概要（支援経過・現状と課題等）</h3></div>
+    <div class="card">
+      ${field('概要','basicInfo.summary', b.summary, 'textarea', '生活歴や支援経過、現状・課題等を自由記述。面談記録・音声記録を入力すると、書類作成タブでAIがここを補って文章化することもできます。')}
+    </div>
+
+    <div class="section-title"><span class="num">03</span><h3>利用者の状況</h3></div>
+    <div class="card grid2">
+      ${field('氏名','basicInfo.fullName', b.fullName)}
+      ${field('生年月日','basicInfo.birthDate', b.birthDate, 'date')}
+      <div class="field"><label>年齢（自動計算）</label><input value="${age}" disabled></div>
+      ${field('性別','basicInfo.gender', b.gender)}
+      ${field('住所','basicInfo.address', b.address)}
+      ${field('携帯電話','basicInfo.mobilePhone', b.mobilePhone)}
+      ${field('自宅電話','basicInfo.homePhone', b.homePhone)}
+      ${field('障がいまたは疾病名','basicInfo.disabilityName', b.disabilityName)}
+      ${field('障がい支援区分','basicInfo.supportLevel', b.supportLevel)}
+    </div>
+
+    <div class="section-title"><span class="num">04</span><h3>家族構成・社会関係図</h3></div>
+    <div class="card grid2">
+      ${field('家族構成','basicInfo.familyStructure', b.familyStructure, 'textarea', '例）年齢・職業・主たる介護者等')}
+      ${field('社会関係図','basicInfo.socialMap', b.socialMap, 'textarea', '本人と関わりを持つ機関・人物等（役割）')}
+    </div>
+
+    <div class="section-title"><span class="num">05</span><h3>生活歴・医療の状況</h3></div>
+    <div class="card grid2">
+      ${field('生活歴','basicInfo.lifeHistory', b.lifeHistory, 'textarea', '受診歴等含む')}
+      ${field('医療の状況','basicInfo.medicalStatus', b.medicalStatus, 'textarea', '受診科目、頻度、主治医、疾患名、服薬状況等')}
+    </div>
+
+    <div class="section-title"><span class="num">06</span><h3>本人・家族の主訴</h3></div>
+    <div class="card grid2">
+      ${field('本人の主訴（意向・希望）','basicInfo.userWish', b.userWish, 'textarea')}
+      ${field('家族の主訴（意向・希望）','basicInfo.familyWish', b.familyWish, 'textarea')}
+    </div>
+
+    <div class="section-title"><span class="num">07</span><h3>支援の状況（関係先）</h3></div>
+    <div class="card">
+      <table class="support-table" id="supportTable">
+        <thead><tr><th style="width:100px;">区分</th><th>名称</th><th>提供機関・提供者</th><th>支援内容</th><th style="width:90px;">頻度</th><th>備考</th><th style="width:36px;"></th></tr></thead>
+        <tbody>${renderSupportRows(b.supportTable)}</tbody>
+      </table>
+      <div style="margin-top:10px;"><button class="btn secondary small" onclick="addSupportRow()">＋ 行を追加</button></div>
+    </div>
+
+    <div class="section-title"><span class="num">08</span><h3>データ管理</h3></div>
+    <div class="card" style="display:flex; gap:10px;">
+      <button class="btn danger" onclick="deleteClient()">この利用者のデータを削除</button>
+    </div>
+  `;
+  bindInputs(content, c);
+  document.getElementById('statusSelect').addEventListener('change', (e)=>{
+    c.status = e.target.value;
+    saveClients();
+    renderClientList();
+  });
+}
+
+function field(label, path, value, type='text', hint=''){
+  const v = esc(value);
+  let input;
+  if(type==='textarea'){
+    input = `<textarea data-path="${path}" rows="3">${v}</textarea>`;
+  } else {
+    input = `<input data-path="${path}" type="${type}" value="${v}">`;
+  }
+  return `<div class="field"><label>${esc(label)}</label>${input}${hint?`<div class="hint">${esc(hint)}</div>`:''}</div>`;
+}
+
+function bindInputs(container, c){
+  container.querySelectorAll('[data-path]').forEach(el=>{
+    el.addEventListener('input', ()=>{
+      setPath(c, el.dataset.path, el.value);
+      saveClients();
+      if(el.dataset.path==='basicInfo.fullName') renderClientList();
+    });
+  });
+}
+
+function renderSupportRows(rows){
+  if(!rows.length) return `<tr><td colspan="7" style="color:var(--ink-soft); text-align:center; padding:14px;">まだ登録がありません</td></tr>`;
+  return rows.map((r,i)=>`
+    <tr>
+      <td><select data-row="${i}" data-field="category">
+        <option value="公的支援" ${r.category==='公的支援'?'selected':''}>公的支援</option>
+        <option value="その他" ${r.category==='その他'?'selected':''}>その他</option>
+      </select></td>
+      <td><input data-row="${i}" data-field="name" value="${esc(r.name)}"></td>
+      <td><input data-row="${i}" data-field="provider" value="${esc(r.provider)}"></td>
+      <td><input data-row="${i}" data-field="content" value="${esc(r.content)}"></td>
+      <td><input data-row="${i}" data-field="frequency" value="${esc(r.frequency)}"></td>
+      <td><input data-row="${i}" data-field="note" value="${esc(r.note)}"></td>
+      <td><button class="btn danger small" onclick="removeSupportRow(${i})" style="padding:3px 7px;">×</button></td>
+    </tr>
+  `).join('');
+}
+function addSupportRow(){
+  const c = getCurrentClient();
+  c.basicInfo.supportTable.push({category:'公的支援', name:'', provider:'', content:'', frequency:'', note:''});
+  saveClients();
+  renderMain();
+}
+function removeSupportRow(i){
+  const c = getCurrentClient();
+  c.basicInfo.supportTable.splice(i,1);
+  saveClients();
+  renderMain();
+}
+document.addEventListener('input', (e)=>{
+  if(e.target.matches('table.support-table [data-row]')){
+    const c = getCurrentClient();
+    const i = +e.target.dataset.row;
+    c.basicInfo.supportTable[i][e.target.dataset.field] = e.target.value;
+    saveClients();
+  }
+});
+
+/* ============================================================
+   タブ 2: 面談記録
+============================================================ */
+function renderInterviewTab(c, content){
+  content.innerHTML = `
+    <div class="section-title"><span class="num">◆</span><h3>面談記録を追加</h3></div>
+    <div class="card">
+      <div class="grid2">
+        <div class="field"><label>面談日</label><input type="date" id="newInterviewDate" value="${todayStr()}"></div>
+        <div></div>
+      </div>
+      <div class="field"><label>内容</label><textarea id="newInterviewContent" rows="5" placeholder="面談で聞き取った内容、本人の様子、決定事項などを記録してください"></textarea></div>
+      <button class="btn" onclick="addInterview()">記録を保存</button>
+    </div>
+
+    <div class="section-title"><span class="num">◆</span><h3>記録一覧（${c.interviews.length}件）</h3></div>
+    <div id="interviewList">${renderInterviewList(c)}</div>
+  `;
+}
+function renderInterviewList(c){
+  if(!c.interviews.length) return `<div class="empty-state" style="padding:40px 0;">まだ面談記録がありません</div>`;
+  const sorted = [...c.interviews].sort((a,b)=> b.date.localeCompare(a.date));
+  return sorted.map(r=>`
+    <div class="record-item">
+      <div class="rhead">
+        <span class="rdate">${esc(r.date)}</span>
+        <button class="btn danger small" onclick="removeInterview('${r.id}')">削除</button>
+      </div>
+      <div class="rbody">${esc(r.content)}</div>
+    </div>
+  `).join('');
+}
+function addInterview(){
+  const c = getCurrentClient();
+  const date = document.getElementById('newInterviewDate').value || todayStr();
+  const content = document.getElementById('newInterviewContent').value.trim();
+  if(!content){ showToast('内容を入力してください'); return; }
+  c.interviews.push({id:uid(), date, content});
+  saveClients();
+  renderMain();
+  showToast('面談記録を保存しました');
+}
+function removeInterview(id){
+  const c = getCurrentClient();
+  c.interviews = c.interviews.filter(r=>r.id!==id);
+  saveClients();
+  renderMain();
+}
+
+/* ============================================================
+   タブ 3: 音声記録
+============================================================ */
+function renderVoiceTab(c, content){
+  const supported = ('webkitSpeechRecognition' in window) || ('SpeechRecognition' in window);
+  content.innerHTML = `
+    <div class="section-title"><span class="num">◆</span><h3>音声を録って自動で文字起こし</h3></div>
+    <div class="card">
+      ${supported ? `
+        <div style="display:flex; align-items:center; gap:14px; margin-bottom:14px;">
+          <button class="btn" id="recBtn" onclick="toggleRecording()">${isRecording?'■ 録音を停止して保存':'● 録音を開始'}</button>
+          <span class="rec-indicator"><span class="rec-dot ${isRecording?'on':''}"></span>${isRecording?'録音・文字起こし中…':'待機中'}</span>
+        </div>
+        <div id="liveTranscript">${esc(finalBuf+interimBuf) || 'ここに音声認識のテキストがリアルタイムで表示されます（日本語）。マイクの使用許可が必要です。'}</div>
+        <div class="hint">※ブラウザのマイク使用許可が必要です。認識精度は環境により変わるため、保存後に内容を確認・修正してください。</div>
+      ` : `
+        <div class="hint">お使いのブラウザは音声認識に対応していません（Google Chromeを推奨）。下の欄に文字起こし済みのテキストを直接貼り付けて保存してください。</div>
+      `}
+    </div>
+
+    <div class="section-title"><span class="num">◆</span><h3>テキストとして保存 / 手動貼り付け</h3></div>
+    <div class="card">
+      <div class="grid2">
+        <div class="field"><label>記録日</label><input type="date" id="newVoiceDate" value="${todayStr()}"></div>
+        <div></div>
+      </div>
+      <div class="field"><label>文字起こしテキスト</label><textarea id="newVoiceText" rows="6" placeholder="音声認識結果、または外部で書き起こしたテキストを貼り付けてください">${isRecording? '' : ''}</textarea></div>
+      <button class="btn" onclick="saveVoiceText()">この内容を記録として保存</button>
+    </div>
+
+    <div class="section-title"><span class="num">◆</span><h3>記録一覧（${c.voiceRecords.length}件）</h3></div>
+    <div id="voiceList">${renderVoiceList(c)}</div>
+  `;
+}
+function renderVoiceList(c){
+  if(!c.voiceRecords.length) return `<div class="empty-state" style="padding:40px 0;">まだ音声記録がありません</div>`;
+  const sorted = [...c.voiceRecords].sort((a,b)=> b.date.localeCompare(a.date));
+  return sorted.map(r=>`
+    <div class="record-item">
+      <div class="rhead">
+        <span class="rdate">${esc(r.date)}</span>
+        <button class="btn danger small" onclick="removeVoice('${r.id}')">削除</button>
+      </div>
+      <div class="rbody">${esc(r.transcript)}</div>
+    </div>
+  `).join('');
+}
+function saveVoiceText(){
+  const c = getCurrentClient();
+  const date = document.getElementById('newVoiceDate').value || todayStr();
+  const text = document.getElementById('newVoiceText').value.trim();
+  if(!text){ showToast('テキストを入力してください'); return; }
+  c.voiceRecords.push({id:uid(), date, transcript:text});
+  finalBuf=''; interimBuf='';
+  saveClients();
+  renderMain();
+  showToast('音声記録を保存しました');
+}
+function removeVoice(id){
+  const c = getCurrentClient();
+  c.voiceRecords = c.voiceRecords.filter(r=>r.id!==id);
+  saveClients();
+  renderMain();
+}
+
+function toggleRecording(){
+  if(isRecording){ stopRecording(); } else { startRecording(); }
+}
+function startRecording(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ showToast('この端末では音声認識が使えません'); return; }
+  recognition = new SR();
+  recognition.lang = 'ja-JP';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  finalBuf=''; interimBuf='';
+  recognition.onresult = (e)=>{
+    let interim='';
+    for(let i=e.resultIndex; i<e.results.length; i++){
+      const t = e.results[i][0].transcript;
+      if(e.results[i].isFinal) finalBuf += t + '\n';
+      else interim += t;
+    }
+    interimBuf = interim;
+    const live = document.getElementById('liveTranscript');
+    if(live) live.textContent = finalBuf + interimBuf;
+  };
+  recognition.onerror = (e)=>{
+    console.error(e);
+    if(e.error==='not-allowed'){ showToast('マイクの使用が許可されていません'); }
+  };
+  recognition.onend = ()=>{
+    if(isRecording){ try{ recognition.start(); }catch(e){} } // keep-alive for continuous
+  };
+  recognition.start();
+  isRecording = true;
+  renderMain();
+}
+function stopRecording(){
+  isRecording = false;
+  if(recognition){ try{ recognition.stop(); }catch(e){} }
+  const textarea = document.getElementById('newVoiceText');
+  if(textarea) textarea.value = (finalBuf+interimBuf).trim();
+  renderMain();
+  setTimeout(()=>{
+    const ta = document.getElementById('newVoiceText');
+    if(ta) ta.value = (finalBuf+interimBuf).trim();
+  }, 50);
+}
+
+/* ============================================================
+   タブ 4: 書類作成
+============================================================ */
+const DOC_TYPES = {
+  basic_sheet: {
+    label: '基本情報確認シート',
+    flowStep: 1,
+    system: `あなたは日本の計画相談支援事業所（障害福祉サービス）で働く、経験豊富な相談支援専門員です。
+以下に渡す「利用者データ」「面談記録」「音声記録の文字起こし」をもとに、正式な提出様式である
+「申請者の状況（基本情報）」シートを、そのまま印刷・提出できる完成度で作成してください。
+
+出力はMarkdown形式で、以下の見出し構成に厳密に従ってください：
+# 申請者の状況（基本情報）
+最初に「作成日｜相談支援事業者名｜計画作成担当者」を1行で記載
+## 1. 概要（支援経過・現状と課題等）
+面談記録・音声記録の内容を統合し、時系列を意識した自然な文章にまとめる（箇条書きではなく地の文）
+## 2. 利用者の状況
+氏名／生年月日／年齢／住所／携帯電話／自宅電話／障がいまたは疾病名／障がい支援区分／性別 を表形式で
+## 3. 家族構成
+## 4. 社会関係図（本人と関わりを持つ機関・人物等）
+## 5. 生活歴
+## 6. 医療の状況
+## 7. 本人の主訴（意向・希望）
+## 8. 家族の主訴（意向・希望）
+## 9. 支援の状況（関係先）
+支援テーブルのデータを表にする（公的支援／その他に分けて）
+
+入力データに存在しない項目は無理に創作せず「（現時点で情報なし・要確認）」と明記してください。
+文体は福祉の記録として適切な、丁寧で客観的な日本語にしてください。`
+  },
+  assessment: {
+    label: 'アセスメント記録',
+    flowStep: 2,
+    system: `あなたは計画相談支援事業所の相談支援専門員です。
+渡されたデータをもとに、業務フローの「2. アセスメント（課題分析）」段階の記録を、提出可能な完成度でMarkdown形式で作成してください。
+
+以下の構成に従ってください：
+# アセスメント記録
+作成日｜利用者氏名｜担当者
+## 1. 本人の障がい特性・健康状態・本人の意向
+## 2. 家族の状況・経済面・住環境
+## 3. これまでに利用したサービス
+## 4. 本人の強み（ストレングス）
+「できないこと」だけでなく「何が得意か」「どんな時に安定するか」を、面談記録・音声記録から具体的に抽出して記述すること
+## 5. 課題の整理
+## 6. アセスメントまとめ（次の計画作成に向けた所見）
+
+情報が不足している項目は「（要確認・追加面談が必要）」と明記してください。`
+  },
+  plan_draft: {
+    label: 'サービス等利用計画案',
+    flowStep: 3,
+    system: `あなたは計画相談支援事業所の相談支援専門員です。
+渡されたデータをもとに、業務フローの「3. サービス等利用計画案」を、行政に提出できる完成度でMarkdown形式で作成してください。
+
+以下の構成に従ってください：
+# サービス等利用計画案
+利用者氏名｜生年月日｜障がい支援区分｜相談支援事業者名｜計画作成担当者｜作成日（計画案）
+## 利用者及び家族の生活に対する意向（本人・家族の主訴を踏まえて）
+## 総合的な援助の方針
+## 長期目標（概ね1〜3年後にどうなっていたいか）
+## 短期目標（数ヶ月〜1年で達成したいこと）
+## 福祉サービス等の利用計画
+以下の列を持つ表：優先順位／解決すべき課題／支援目標（本人・家族の望む生活）／達成時期／福祉サービス等（種類・内容・量）／課題解決のための本人の役割／評価時期／その他留意事項
+## モニタリング期間（案）
+面談記録等から妥当な頻度（毎月／3ヶ月毎／6ヶ月毎等）を提案し、理由を記載
+
+情報が不足する場合は無理に創作せず「（要確認）」と明記してください。`
+  },
+  main_plan: {
+    label: '本計画',
+    flowStep: 4,
+    system: `あなたは計画相談支援事業所の相談支援専門員です。
+渡されたデータをもとに、業務フローの「4. 支給決定・本計画」段階で作成する「本計画」を、Markdown形式で作成してください。
+サービス等利用計画案の内容をベースにしつつ、支給決定後に確定した内容として整える体裁にしてください。
+
+以下の構成に従ってください：
+# サービス等利用計画（本計画）
+利用者氏名｜生年月日｜障がい支援区分｜支給決定日（未確定の場合は「（支給決定通知を確認の上、記載）」）｜相談支援事業者名｜計画作成担当者｜作成日
+## 利用者及び家族の生活に対する意向
+## 総合的な援助の方針
+## 長期目標
+## 短期目標
+## 福祉サービス等の利用計画（確定版）
+優先順位／解決すべき課題／支援目標／達成時期／福祉サービス等の種類・内容・量（提供事業者名含む、未確定なら「要確認」）／本人の役割／評価時期／留意事項 の表
+## モニタリング計画
+モニタリングの頻度と次回予定時期の目安
+
+情報が不足する場合は「（支給決定通知・受給者証を確認の上、記載）」等、現場で分かる形で明記してください。`
+  },
+  monitoring: {
+    label: 'モニタリング報告書',
+    flowStep: 5,
+    system: `あなたは計画相談支援事業所の相談支援専門員です。
+渡されたデータ（特に直近の面談記録・音声記録）をもとに、業務フローの「5. モニタリング（定期的な見直し）」の報告書をMarkdown形式で作成してください。
+
+以下の構成に従ってください：
+# モニタリング報告書
+利用者氏名｜モニタリング実施日｜担当者
+## 1. サービス提供状況（計画通りに提供されているか）
+## 2. 本人の満足度・生活状況
+## 3. 新たな課題・変化の有無
+## 4. 目標の達成状況（長期目標・短期目標との対比）
+## 5. 今後の対応方針（計画の継続／見直しの要否）
+## 6. 次回モニタリング予定時期
+
+面談記録・音声記録に具体的な言及がある場合は、要約ではなく実際の様子が伝わるように記述してください。
+情報が不足する場合は「（次回面談時に確認）」と明記してください。`
+  }
+};
+
+function renderGenerateTab(c, content){
+  content.innerHTML = `
+    <div class="section-title"><span class="num">◆</span><h3>業務フロー</h3></div>
+    <div class="card">
+      <div class="flow-steps">
+        <div class="fstep"><span class="fn">1</span> 受理・インテーク（初回面接）</div>
+        <div class="fstep"><span class="fn">2</span> アセスメント（課題分析）</div>
+        <div class="fstep"><span class="fn">3</span> サービス等利用計画案の作成</div>
+        <div class="fstep"><span class="fn">4</span> 支給決定・本計画の作成</div>
+        <div class="fstep"><span class="fn">5</span> モニタリング（定期的な見直し）</div>
+      </div>
+      <div class="hint">作成したい書類の段階を選び、登録済みの基本情報・面談記録・音声記録をもとに書類を自動作成します。</div>
+    </div>
+
+    <div class="section-title"><span class="num">◆</span><h3>書類の種類を選択</h3></div>
+    <div class="card">
+      <select class="doctype" id="docTypeSelect">
+        <optgroup label="標準の書類">
+          ${Object.entries(DOC_TYPES).map(([k,v])=>`<option value="${k}">STEP${v.flowStep}：${v.label}</option>`).join('')}
+        </optgroup>
+        ${customDocTypes.length ? `<optgroup label="追加した書類">
+          ${customDocTypes.map(cd=>`<option value="${cd.key}">${esc(cd.label)}</option>`).join('')}
+        </optgroup>` : ''}
+      </select>
+      <div style="margin-top:16px; display:flex; gap:10px;">
+        <button class="btn" id="genBtn" onclick="generateDocument()">この書類を作成する</button>
+        <button class="btn secondary" onclick="toggleCustomDocForm()">＋ 作成したい書類を追加する</button>
+      </div>
+      <div class="hint">利用者データ：入力済み ／ 面談記録：${c.interviews.length}件 ／ 音声記録：${c.voiceRecords.length}件</div>
+
+      <div class="custom-doc-form" id="customDocForm" style="display:none;">
+        <div class="field"><label>書類の名前</label><input id="customDocLabel" placeholder="例）就労支援事業所への紹介状"></div>
+        <div class="field"><label>この書類に含めたい内容・構成（できるだけ具体的に）</label>
+          <textarea id="customDocDesc" rows="5" placeholder="例）宛先は事業所名、本人の障がい特性と配慮事項、これまでの通所状況、本人の強み、依頼したい支援内容の順に書いてほしい"></textarea>
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn" onclick="saveCustomDocType()">追加する</button>
+          <button class="btn secondary" onclick="toggleCustomDocForm(false)">キャンセル</button>
+        </div>
+      </div>
+
+      ${customDocTypes.length ? `
+        <div style="margin-top:16px;">
+          <div class="hint" style="margin-bottom:2px;">追加した書類の種類（すべての利用者で共通して使えます）</div>
+          ${customDocTypes.map(cd=>`
+            <div class="custom-doc-item">
+              <span>${esc(cd.label)}</span>
+              <button class="btn danger small" onclick="deleteCustomDocType('${cd.key}')">削除</button>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+
+    <div id="genResultArea"></div>
+  `;
+}
+function toggleCustomDocForm(show){
+  const el = document.getElementById('customDocForm');
+  if(!el) return;
+  const willShow = show===undefined ? el.style.display==='none' : show;
+  el.style.display = willShow ? 'block' : 'none';
+  if(willShow){
+    document.getElementById('customDocLabel').value='';
+    document.getElementById('customDocDesc').value='';
+  }
+}
+function saveCustomDocType(){
+  const label = document.getElementById('customDocLabel').value.trim();
+  const description = document.getElementById('customDocDesc').value.trim();
+  if(!label || !description){ showToast('書類名と内容の両方を入力してください'); return; }
+  customDocTypes.push({ key: 'custom_'+uid(), label, description });
+  saveCustomDocTypes();
+  renderMain();
+  showToast('書類の種類を追加しました');
+}
+function deleteCustomDocType(key){
+  if(!confirm('この書類の種類を削除しますか？（作成済みの書類自体は削除されません）')) return;
+  customDocTypes = customDocTypes.filter(cd=>cd.key!==key);
+  saveCustomDocTypes();
+  renderMain();
+}
+
+function buildUserPayload(c, docType){
+  const b = c.basicInfo;
+  const interviews = [...c.interviews].sort((a,b)=>a.date.localeCompare(b.date))
+    .map(r=>`[${r.date}] ${r.content}`).join('\n\n') || '（面談記録なし）';
+  const voice = [...c.voiceRecords].sort((a,b)=>a.date.localeCompare(b.date))
+    .map(r=>`[${r.date}] ${r.transcript}`).join('\n\n') || '（音声記録なし）';
+  const supportRows = b.supportTable.map(r=>`- [${r.category}] ${r.name} / 提供機関:${r.provider} / 内容:${r.content} / 頻度:${r.frequency} / 備考:${r.note}`).join('\n') || '（登録なし）';
+
+  return `## 利用者の基本データ
+氏名: ${b.fullName || '未入力'}
+生年月日: ${b.birthDate || '未入力'}（年齢: ${calcAge(b.birthDate) || '不明'}）
+性別: ${b.gender || '未入力'}
+住所: ${b.address || '未入力'}
+携帯電話: ${b.mobilePhone || '未入力'} / 自宅電話: ${b.homePhone || '未入力'}
+障がいまたは疾病名: ${b.disabilityName || '未入力'}
+障がい支援区分: ${b.supportLevel || '未入力'}
+相談支援事業者名: ${b.orgName || '未入力'}
+計画作成担当者: ${b.staffName || '未入力'}
+作成日: ${b.createDate || todayStr()}
+
+概要（既存の記載）:
+${b.summary || '（未記入）'}
+
+家族構成:
+${b.familyStructure || '（未記入）'}
+
+社会関係図:
+${b.socialMap || '（未記入）'}
+
+生活歴:
+${b.lifeHistory || '（未記入）'}
+
+医療の状況:
+${b.medicalStatus || '（未記入）'}
+
+本人の主訴:
+${b.userWish || '（未記入）'}
+
+家族の主訴:
+${b.familyWish || '（未記入）'}
+
+支援の状況（関係先）:
+${supportRows}
+
+## 面談記録（時系列順）
+${interviews}
+
+## 音声記録の文字起こし（時系列順）
+${voice}
+
+---
+上記の情報をもとに、指定された様式の書類を完成させてください。`;
+}
+
+let lastGenerated = { type:null, content:'' };
+
+async function generateDocument(){
+  const c = getCurrentClient();
+  const typeKey = document.getElementById('docTypeSelect').value;
+  const docDef = getAllDocTypes()[typeKey];
+  const resultArea = document.getElementById('genResultArea');
+  const genBtn = document.getElementById('genBtn');
+
+  genBtn.disabled = true;
+  resultArea.innerHTML = `<div class="loading-msg"><span class="spinner"></span>「${docDef.label}」を作成しています…（データを整理し、文章にまとめています）</div>`;
+
+  const userPayload = buildUserPayload(c, typeKey);
+  let messages = [{ role:'user', content: userPayload }];
+  let fullText = '';
+  let iterations = 0;
+
+  try{
+    while(iterations < 4){
+      iterations++;
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-6',
+          max_tokens: 1000,
+          system: docDef.system,
+          messages: messages
+        })
+      });
+      const data = await response.json();
+      if(data.error){ throw new Error(data.error.message || 'APIエラー'); }
+      const textBlocks = (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+      fullText += textBlocks;
+
+      if(data.stop_reason === 'max_tokens'){
+        messages.push({ role:'assistant', content: textBlocks });
+        messages.push({ role:'user', content: '続きをお願いします。途中から自然につながるように出力してください。' });
+        resultArea.innerHTML = `<div class="loading-msg"><span class="spinner"></span>続きを作成しています…</div>`;
+        continue;
+      }
+      break;
+    }
+
+    lastGenerated = { type: docDef.label, content: fullText };
+    c.docs.push({ id: uid(), type: docDef.label, date: todayStr(), content: fullText });
+    saveClients();
+    renderGeneratedResult(docDef.label, fullText);
+    showToast('書類を作成しました');
+  }catch(e){
+    console.error(e);
+    resultArea.innerHTML = `<div class="card" style="color:var(--stamp);">書類の作成に失敗しました：${esc(e.message)}<br><button class="btn secondary small" style="margin-top:10px;" onclick="generateDocument()">再試行</button></div>`;
+  }finally{
+    genBtn.disabled = false;
+  }
+}
+
+function renderGeneratedResult(label, mdText){
+  const resultArea = document.getElementById('genResultArea');
+  const html = marked.parse(mdText);
+  resultArea.innerHTML = `
+    <div class="section-title"><span class="num">◆</span><h3>作成結果</h3></div>
+    <div class="doc-toolbar no-print">
+      <button class="btn secondary small" onclick="window.print()">印刷 / PDF保存</button>
+      <button class="btn secondary small" onclick="copyDocText()">テキストをコピー</button>
+      <button class="btn secondary small" onclick="downloadDocText('${esc(label)}')">テキストをダウンロード</button>
+    </div>
+    <div class="doc-paper" id="docPaperOutput">
+      <span class="doc-meta-tag">${esc(label)} ｜ 作成日 ${todayStr()}</span>
+      ${html}
+    </div>
+  `;
+}
+function copyDocText(){
+  navigator.clipboard.writeText(lastGenerated.content).then(()=>showToast('コピーしました'));
+}
+function downloadDocText(label){
+  const blob = new Blob([lastGenerated.content], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `${label}_${todayStr()}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ============================================================
+   タブ 5: 生成済み書類一覧
+============================================================ */
+function renderHistoryTab(c, content){
+  if(!c.docs.length){
+    content.innerHTML = `<div class="empty-state"><h2>まだ作成された書類がありません</h2><p>「書類作成」タブから作成してください。</p></div>`;
+    return;
+  }
+  const sorted = [...c.docs].sort((a,b)=> b.date.localeCompare(a.date));
+  content.innerHTML = `
+    <div class="section-title"><span class="num">◆</span><h3>生成済み書類（${c.docs.length}件）</h3></div>
+    <div id="docHistoryList">${sorted.map(d=>`
+      <div class="doc-history-item" onclick="viewHistoryDoc('${d.id}')">
+        <span>${esc(d.type)}</span>
+        <span class="mono" style="color:var(--ink-soft);">${esc(d.date)}</span>
+      </div>
+    `).join('')}</div>
+    <div id="historyDetail"></div>
+  `;
+}
+function viewHistoryDoc(id){
+  const c = getCurrentClient();
+  const d = c.docs.find(x=>x.id===id);
+  if(!d) return;
+  lastGenerated = { type: d.type, content: d.content };
+  const html = marked.parse(d.content);
+  document.getElementById('historyDetail').innerHTML = `
+    <div class="doc-toolbar no-print">
+      <button class="btn secondary small" onclick="window.print()">印刷 / PDF保存</button>
+      <button class="btn secondary small" onclick="copyDocText()">テキストをコピー</button>
+      <button class="btn secondary small" onclick="downloadDocText('${esc(d.type)}')">テキストをダウンロード</button>
+      <button class="btn danger small" onclick="deleteHistoryDoc('${d.id}')">この書類を削除</button>
+    </div>
+    <div class="doc-paper">
+      <span class="doc-meta-tag">${esc(d.type)} ｜ 作成日 ${esc(d.date)}</span>
+      ${html}
+    </div>
+  `;
+}
+function deleteHistoryDoc(id){
+  const c = getCurrentClient();
+  if(!confirm('この書類を削除しますか？')) return;
+  c.docs = c.docs.filter(x=>x.id!==id);
+  saveClients();
+  renderMain();
+}
+
+/* ============================================================
+   初期化
+============================================================ */
+loadCustomDocTypes().then(loadClients);
+</script>
+</body>
+</html>

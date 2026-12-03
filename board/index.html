@@ -1,0 +1,1080 @@
+<title>相談支援ボード</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;700&display=swap">
+<style>
+/* Layout: sticky header (name + tabs), one content column. Schedule = 7-day week grid; intake, contract and done = working lists. Staff = small settings list. */
+:root{
+  --bg:#F4F6F9; --surface:#FFFFFF; --surface-2:#EBEFF5; --ink:#1B2331; --ink-2:#5B6577; --line:#DAE0E9;
+  --accent:#2C4C8F; --accent-ink:#FFFFFF; --accent-soft:#E2E9F7;
+  --alert-bg:#FCEAE8; --alert-ink:#A5372B; --alert-line:#F0C5C0;
+  --warn-bg:#FFF1D6; --warn-ink:#865600; --warn-line:#EFD59A;
+  --ok-bg:#E0F2E7; --ok-ink:#1D6A42; --ok-line:#B7DEC7;
+  --today:#E9EFFC; --scrim:rgba(14,19,28,.5);
+  --font-body:"Noto Sans JP",system-ui,-apple-system,"Hiragino Sans","Yu Gothic",sans-serif;
+  --font-head:"Shippori Mincho","Noto Serif JP","Hiragino Mincho ProN",serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#11151C; --surface:#1A212B; --surface-2:#232C39; --ink:#E7ECF3; --ink-2:#9BA6B8; --line:#2D3746;
+    --accent:#92ABE8; --accent-ink:#0F1420; --accent-soft:#25314F;
+    --alert-bg:#3A1F1D; --alert-ink:#F2A89F; --alert-line:#5C2E2A;
+    --warn-bg:#3A2E13; --warn-ink:#EBC673; --warn-line:#5A4720;
+    --ok-bg:#183021; --ok-ink:#8FD2A8; --ok-line:#2A5339;
+    --today:#1E2A45; --scrim:rgba(0,0,0,.62);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#11151C; --surface:#1A212B; --surface-2:#232C39; --ink:#E7ECF3; --ink-2:#9BA6B8; --line:#2D3746;
+  --accent:#92ABE8; --accent-ink:#0F1420; --accent-soft:#25314F;
+  --alert-bg:#3A1F1D; --alert-ink:#F2A89F; --alert-line:#5C2E2A;
+  --warn-bg:#3A2E13; --warn-ink:#EBC673; --warn-line:#5A4720;
+  --ok-bg:#183021; --ok-ink:#8FD2A8; --ok-line:#2A5339;
+  --today:#1E2A45; --scrim:rgba(0,0,0,.62);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:14px;line-height:1.7;padding-block:0 56px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:30}
+button,input,select,textarea{font:inherit;color:inherit}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.in{max-width:1200px;margin:0 auto;min-width:0}
+
+/* header */
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.brandrow{display:flex;align-items:center;gap:12px;padding-block:10px 2px;flex-wrap:wrap}
+.mark{width:30px;height:30px;border-radius:7px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-family:var(--font-head);font-weight:700;font-size:16px}
+.brand{font-family:var(--font-head);font-weight:700;font-size:18px;letter-spacing:.04em}
+.brand small{display:block;font-family:var(--font-body);font-weight:400;font-size:11.5px;color:var(--ink-2);letter-spacing:0;line-height:1.3}
+.conn{margin-left:auto;font-size:12px;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+.conn::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ink-2)}
+.conn[data-s="ok"]::before{background:#1F9D6B}
+.conn[data-s="error"]::before{background:var(--alert-ink)}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{flex:none;padding:10px 14px 9px;color:var(--ink-2);text-decoration:none;border-bottom:2px solid transparent;font-weight:500;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.tabs a:hover{color:var(--ink)}
+.tabs a.on{color:var(--accent);border-bottom-color:var(--accent)}
+.tabs a:focus-visible,.btn:focus-visible,.chip:focus-visible,.ev:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bdg{min-width:20px;height:20px;padding:0 6px;border-radius:10px;font-size:12px;line-height:20px;text-align:center;font-variant-numeric:tabular-nums;background:var(--surface-2);color:var(--ink-2)}
+.bdg.alert{background:var(--alert-ink);color:var(--surface)}
+
+main{padding-block:20px 0}
+h2.pt{font-family:var(--font-head);font-size:20px;font-weight:700;margin:0 0 4px;letter-spacing:.03em}
+p.lead{margin:0 0 14px;color:var(--ink-2);font-size:13px;max-width:70ch}
+
+/* controls */
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:7px 14px;cursor:pointer;font-weight:500;line-height:1.4}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08);background:var(--accent)}
+.btn.danger{color:var(--alert-ink);border-color:var(--alert-line)}
+.btn.danger:hover{background:var(--alert-bg)}
+.btn.sm{padding:3px 10px;font-size:12.5px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.weeknav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.range{margin-left:8px;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 12px;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:500}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+input,select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 10px;width:100%;min-width:0}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+input[type=checkbox]{width:auto}
+.pill{display:inline-block;padding:0 9px;border-radius:999px;font-size:12px;line-height:20px;background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
+.pill.alert{background:var(--alert-bg);color:var(--alert-ink);border:1px solid var(--alert-line);font-weight:500}
+.pill.warn{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line);font-weight:500}
+.pill.ok{background:var(--ok-bg);color:var(--ok-ink);border:1px solid var(--ok-line);font-weight:500}
+.pill.acc{background:var(--accent-soft);color:var(--accent)}
+.note{background:var(--accent-soft);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:13px}
+.note.warn{background:var(--warn-bg);color:var(--warn-ink)}
+.note details summary{cursor:pointer;font-weight:500}
+.empty{padding:36px 16px;text-align:center;color:var(--ink-2);background:var(--surface);border:1px dashed var(--line);border-radius:8px}
+.empty strong{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+
+/* week grid */
+.week{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@media (min-width:1000px){.week{grid-template-columns:repeat(7,minmax(0,1fr))}}
+.day{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}
+.day.today{background:var(--today);border-color:var(--accent)}
+.dayh{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:700}
+.dayh span{font-variant-numeric:tabular-nums}
+.day.we .dayh{color:var(--ink-2)}
+.day.today .dayh em{font-style:normal;font-size:11px;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:0 7px;margin-left:6px;font-weight:500}
+.addmini{border:0;background:transparent;color:var(--accent);cursor:pointer;font-size:18px;line-height:1;padding:2px 6px;border-radius:4px}
+.addmini:hover{background:var(--surface-2)}
+.noev{color:var(--ink-2);font-size:12px;padding:6px 2px}
+.ev{display:block;width:100%;text-align:left;margin-top:6px;padding:6px 8px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--c,#6B7A8F);border-radius:4px;cursor:pointer;min-width:0}
+.ev:hover{background:var(--surface-2)}
+.ev .t{display:block;font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.ev .ttl{display:block;font-weight:500;overflow-wrap:anywhere;line-height:1.5}
+.ev .meta{display:block;font-size:12px;color:var(--ink-2);overflow-wrap:anywhere;line-height:1.5}
+
+
+/* day / staff-by-week views */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px;background:var(--surface)}
+.seg button{border:0;background:transparent;padding:6px 16px;cursor:pointer;font-weight:500;color:var(--ink-2)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.jump{width:auto;padding:3px 8px;font-size:13px}
+.dcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.dcol{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}
+.dch{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:700;padding-bottom:2px}
+.cnt{font-weight:400;font-size:12px;color:var(--ink-2);margin-left:4px}
+.mgrid{display:flex;flex-direction:column;gap:10px}
+.srow{background:var(--surface);border:1px solid var(--line);border-radius:8px;min-width:0}
+.sname{padding:8px 10px;font-weight:700;display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.cell{padding:4px 8px 6px;min-width:0;border-bottom:1px solid var(--line)}
+.cell:last-child{border-bottom:0}
+.cell.today{background:var(--today)}
+.cellh{display:flex;align-items:center;justify-content:space-between;min-height:24px}
+.cl{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.mh{display:none}
+@media (min-width:1000px){
+  .mgrid{gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+  .srow{display:grid;grid-template-columns:130px repeat(7,minmax(0,1fr));border:0;border-radius:0;border-top:1px solid var(--line)}
+  .mh{display:grid;border-top:0;background:var(--surface-2)}
+  .sname{border-bottom:0;border-right:1px solid var(--line);align-items:flex-start}
+  .cell{border-bottom:0;border-right:1px solid var(--line)}
+  .cell:last-child{border-right:0}
+  .cl{display:none}
+  .cellh{justify-content:flex-end;min-height:20px}
+  .mhc{padding:6px 8px;font-weight:700;font-size:13px;text-align:center;border-right:1px solid var(--line);font-variant-numeric:tabular-nums}
+  .mhc:last-child{border-right:0}
+  .mhc.today{background:var(--accent);color:var(--accent-ink)}
+}
+
+/* lists */
+.list{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.row{display:grid;grid-template-columns:104px minmax(0,1.5fr) 168px minmax(0,1.3fr) auto;gap:8px 16px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row.alert{background:var(--alert-bg);box-shadow:inset 4px 0 0 var(--alert-ink)}
+.row .nm{font-weight:700;overflow-wrap:anywhere}
+.row .sub{font-size:12.5px;color:var(--ink-2);overflow-wrap:anywhere}
+.row .memo{font-size:12.5px;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.row .act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.row .dt{font-variant-numeric:tabular-nums;font-size:13px}
+.row .dt b{display:block}
+.row > div{min-width:0}
+@media (max-width:900px){
+  .row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .row .c-name,.row .c-next,.row .c-act{grid-column:1/-1}
+  .row .act{justify-content:flex-start}
+}
+.staffrow{grid-template-columns:auto minmax(0,1fr) auto auto}
+@media (max-width:900px){.staffrow{grid-template-columns:auto minmax(0,1fr) auto}.staffrow .c-act{grid-column:auto}}
+.colorbtn{border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line);width:22px;height:22px;border-radius:50%;cursor:pointer;padding:0}
+.addrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.addrow input{flex:1 1 220px;width:auto}
+
+/* contract cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
+.card h3{margin:0;font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.card .sub{font-size:12.5px;color:var(--ink-2);display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;margin-top:2px}
+.bar{height:6px;border-radius:3px;background:var(--surface-2);margin:12px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.prog{font-size:12.5px;color:var(--ink-2);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.step{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-top:1px dashed var(--line)}
+.step:first-of-type{border-top:0}
+.chkc{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;line-height:1;color:var(--accent-ink)}
+.step.done .chkc{background:var(--ok-ink);border-color:var(--ok-ink)}
+.step.next .chkc{border-color:var(--accent)}
+.step .lb{overflow-wrap:anywhere}
+.step.next .lb{font-weight:700}
+.step .sd{display:flex;gap:4px;align-items:center}
+.step .sd input{width:140px;padding:3px 6px;font-size:13px}
+.cfoot{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.cfoot .sp{flex:1}
+h3.sec{font-family:var(--font-head);font-size:17px;margin:26px 0 8px;letter-spacing:.03em}
+h3.sec:first-of-type{margin-top:0}
+
+/* modal + toast */
+.overlay{position:fixed;inset:0;background:var(--scrim);z-index:50;overflow:auto;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
+.sheet{background:var(--surface);border-radius:12px;width:min(580px,100%);margin:24px auto;padding:20px;border:1px solid var(--line)}
+.sheet h2{font-family:var(--font-head);font-size:19px;margin:0 0 14px}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fg label{display:block;font-size:12.5px;color:var(--ink-2);font-weight:500;min-width:0}
+.fg label input,.fg label select,.fg label textarea{margin-top:3px;color:var(--ink);font-weight:400;font-size:14px}
+.fg .full{grid-column:1/-1}
+.fg .inl{display:flex;gap:8px;align-items:center;color:var(--ink)}
+.fg .inl input{margin:0}
+.hint{font-size:12px;color:var(--ink-2);font-weight:400}
+@media (max-width:520px){.fg{grid-template-columns:1fr}}
+.actions{display:flex;gap:8px;align-items:center;margin-top:18px;flex-wrap:wrap}
+.actions .sp{flex:1}
+#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:max(20px,env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;max-width:calc(100% - 32px)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+
+/* flow strip, checklists, flow tab */
+.flow{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:6px 0}
+.flow li{display:flex;align-items:center}
+.flow li+li::before{content:"›";color:var(--ink-2);padding:0 8px;font-size:18px;line-height:1}
+.flow a{display:flex;gap:8px;align-items:center;padding:3px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);text-decoration:none;font-size:13px}
+.flow a b{font-variant-numeric:tabular-nums;color:var(--ink-2);font-weight:500}
+.flow a:hover{background:var(--surface-2)}
+.flow a.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.flow a.on b{color:var(--accent)}
+.flow a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row .c-chk{grid-column:1/-1;min-width:0}
+.c-chk:empty{display:none}
+details.c-check{border-top:1px dashed var(--line);padding-top:8px}
+details.c-check summary{cursor:pointer;font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+details.c-check summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.nx{color:var(--ink-2);overflow-wrap:anywhere}
+.cl-items{padding:4px 0 2px}
+.cl-items .step:first-child{border-top:0}
+.fstage{padding:14px 0 6px;border-top:1px solid var(--line)}
+.fstage:first-of-type{border-top:0}
+.fsh{display:flex;gap:10px;align-items:center}
+.fsh h3{margin:0;font-family:var(--font-head);font-size:17px;letter-spacing:.03em}
+.fstage .sub{margin:2px 0 0;font-size:12.5px;color:var(--ink-2)}
+.fitems{margin:8px 0 0;padding-left:24px}
+.fitems li{padding:3px 0;overflow-wrap:anywhere}
+.fitems li.fedit{list-style:none;margin-left:-24px;display:flex;gap:6px;align-items:center}
+.fitems li.fedit input{flex:1 1 auto}
+.fitems li.fnone{list-style:none;margin-left:-24px;color:var(--ink-2)}
+
+/* login link, who, tour */
+a.btn{text-decoration:none;color:inherit;display:inline-block}
+a.btn[hidden]{display:none}
+.who{font-size:12.5px}
+.brandrow .btn.sm{white-space:nowrap}
+.claim{background:var(--accent-soft);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.claim h3{margin:0 0 4px;font-family:var(--font-head);font-size:17px}
+.claim p{margin:0 0 10px;font-size:13px;color:var(--ink-2)}
+.claim .cl-list{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.claim .addrow{margin:0}
+#tour{position:fixed;inset:0;z-index:70}
+#tour[hidden]{display:none}
+#tour .hole{position:fixed;border-radius:8px;box-shadow:0 0 0 9999px var(--scrim);outline:2px solid var(--accent-ink);pointer-events:none;transition:all .25s}
+#tour .hole.none{left:50%;top:50%;width:0;height:0;outline:0}
+#tour .tcard{position:fixed;width:min(360px,calc(100vw - 32px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:0 10px 36px rgba(0,0,0,.28)}
+#tour .tcard h3{margin:0 0 6px;font-family:var(--font-head);font-size:17px}
+#tour .tcard p{margin:0 0 12px;font-size:13.5px}
+#tour .tfoot{display:flex;gap:8px;align-items:center}
+#tour .tfoot .tn{margin-right:auto;font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){#tour .hole{transition:none}}
+</style>
+
+<header class="top">
+  <div class="gut"><div class="in">
+    <div class="brandrow">
+      <span class="mark" aria-hidden="true">相</span>
+      <div class="brand">相談支援ボード<small>アール相談支援事業所</small></div>
+      <span class="conn" id="conn" data-s="connecting">接続中…</span>
+      <span class="pill" id="who" hidden></span>
+      <button class="btn sm" data-a="tour-start" id="tour-btn">使い方ガイド</button>
+      <a class="btn sm" id="manual-link" href="#" target="_blank" rel="noopener" hidden>マニュアル（動画）</a>
+    </div>
+    <nav class="tabs" aria-label="画面の切り替え">
+      <a href="#schedule" data-t="schedule">スケジュール</a>
+      <a href="#intake" data-t="intake">新規受付<span class="bdg alert" id="b-intake" hidden></span></a>
+      <a href="#contract" data-t="contract">契約手続き<span class="bdg" id="b-contract" hidden></span></a>
+      <a href="#done" data-t="done">利用開始・終了</a>
+      <a href="#flow" data-t="flow">流れ・手順</a>
+      <a href="#staff" data-t="staff">スタッフ</a>
+    </nav>
+  </div></div>
+</header>
+<main class="gut"><div class="in" id="view"><div class="empty">読み込み中…</div></div></main>
+<div class="overlay" id="modal" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+var WD=['日','月','火','水','木','金','土'];
+var TYPES=['面談','訪問','モニタリング','担当者会議','書類・事務','会議・研修','休み・不在','その他'];
+var SOURCES=['委託相談支援センター','市役所','他事業所','本人・家族','その他'];
+var KINDS=['計画相談','障がい児相談'];
+var STATUS=[
+  {k:'new',label:'未対応'},
+  {k:'adjusting',label:'日程調整中'},
+  {k:'assessment',label:'面談・アセスメント'},
+  {k:'contract',label:'契約手続き中'},
+  {k:'active',label:'利用開始'},
+  {k:'closed',label:'終了・辞退'}
+];
+var INTAKE=['new','adjusting','assessment'];
+/* default flow: [key, label]. Staff can edit these on the 流れ・手順 tab. Contract keys match data already saved in `steps`. */
+var DEFAULT_FLOW={
+  intake:[
+    ['in_record','受付内容の記録（依頼元・相談内容・連絡先）'],
+    ['in_contact','ご本人・ご家族へ初回連絡'],
+    ['in_schedule','面談日の調整・確定'],
+    ['in_interview','初回面談（聞き取り）'],
+    ['in_assess','アセスメント（生活状況・ニーズの把握）'],
+    ['in_explain','重要事項説明・個人情報の取り扱いの同意'],
+    ['in_contract','契約書の取り交わし']
+  ],
+  contract:[
+    ['planDraft','計画案の作成'],
+    ['planMailed','計画案を市役所へ郵送'],
+    ['certChecked','受給者証の確認'],
+    ['mainPlan','本計画の作成'],
+    ['mainMailed','本計画を各所へ郵送'],
+    ['mainConfirmed','送付先への到着確認']
+  ],
+  active:[
+    ['ac_start','サービス利用開始の確認'],
+    ['ac_meeting','サービス担当者会議の記録（開催した場合）'],
+    ['ac_monitor','モニタリング時期の設定・次回予定の登録']
+  ],
+  closed:[
+    ['cl_reason','終了・辞退の理由の記録'],
+    ['cl_user','ご本人・ご家族への確認と連絡'],
+    ['cl_city','市役所への連絡'],
+    ['cl_provider','サービス事業所・関係機関への連絡'],
+    ['cl_records','記録・書類の整理と保管']
+  ]
+};
+var STAGES=[
+  {k:'intake',label:'新規受付〜面談',statuses:'未対応 → 日程調整中 → 面談・アセスメント',desc:'依頼を受けてから、契約を結ぶまで。'},
+  {k:'contract',label:'契約手続き',statuses:'契約手続き中',desc:'契約後の書類手続き。吹田市は計画案の段階で受給者証が事業所に届きます。'},
+  {k:'active',label:'利用開始後',statuses:'利用開始',desc:'サービスが始まってからの確認事項。'},
+  {k:'closed',label:'終了・辞退',statuses:'終了・辞退',desc:'終了・辞退が決まったときの対応。'}
+];
+var STAGE_OF={new:'intake',adjusting:'intake',assessment:'intake',contract:'contract',active:'active',closed:'closed'};
+var COLORS=['#2F6FDE','#D2562B','#1F9D6B','#A04CC8','#C2870A','#0E8FA8','#D6457F','#6B7A8F'];
+var ROUTES=['schedule','intake','contract','done','flow','staff'];
+
+/* ---------- helpers ---------- */
+function $(s){return document.querySelector(s);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function pad(n){return String(n).padStart(2,'0');}
+function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function parse(s){var p=String(s).split('-').map(Number);return new Date(p[0],p[1]-1,p[2]);}
+function addDays(d,n){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x;}
+function mondayOf(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
+function md(s){if(!s)return '';var d=parse(s);return (d.getMonth()+1)+'/'+d.getDate();}
+function mdw(s){if(!s)return '';var d=parse(s);return (d.getMonth()+1)+'/'+d.getDate()+'('+WD[d.getDay()]+')';}
+function todayStr(){return iso(new Date());}
+function daysBetween(a,b){return Math.round((parse(b)-parse(a))/864e5);}
+function colorOf(s){return s&&/^#[0-9A-Fa-f]{6}$/.test(s.color||'')?s.color:'#6B7A8F';}
+function toObj(d){var o=d.data()||{};o.id=d.id;return o;}
+function stLabel(k){for(var i=0;i<STATUS.length;i++){if(STATUS[i].k===k)return STATUS[i].label;}return k;}
+function toast(msg){var t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove('show');},2600);}
+function errText(e){var c=e&&e.code;
+  if(c==='invalid_argument')return '保存できませんでした。閲覧のみの権限か、入力内容に問題があります。';
+  if(c==='quota_exceeded')return '保存できる件数の上限に達しました。不要なデータを削除してください。';
+  if(c==='resource_exhausted')return '操作が続けて行われました。少し待ってからもう一度お試しください。';
+  return '保存に失敗しました。もう一度お試しください。';}
+
+/* ---------- state ---------- */
+var db=null,user=null,me=null,canWrite=null,ready=false;
+var staff=[],clients=[],weekEvents=[],upcoming=[];
+var weekStart=mondayOf(new Date());
+var staffFilter='all',intakeFilter='all';
+var unsubWeek=null,connTimer=null;
+var loaded={staff:false,clients:false,week:false,upcoming:false,flow:false};
+var connErr=false;
+var flowCfg=null,flowEdit=false,openChecks={};
+var viewMode='week',dayDate=todayStr();
+try{var sv=localStorage.getItem('sb-view');if(sv==='day'||sv==='week'||sv==='weekday')viewMode=sv;}catch(e){}
+
+function staffById(id){for(var i=0;i<staff.length;i++){if(staff[i].id===id)return staff[i];}return null;}
+function clientById(id){for(var i=0;i<clients.length;i++){if(clients[i].id===id)return clients[i];}return null;}
+function myStaffId(){if(!me||!me.id)return '';for(var i=0;i<staff.length;i++){if(staff[i].uid===me.id)return staff[i].id;}return '';}
+function route(){var h=location.hash.replace('#','');return ROUTES.indexOf(h)>=0?h:'schedule';}
+function nextEventOf(cid){
+  var l=upcoming.filter(function(e){return e.clientId===cid;});
+  l.sort(function(a,b){return (a.date+(a.start||'')).localeCompare(b.date+(b.start||''));});
+  return l[0]||null;
+}
+
+/* ---------- connection ---------- */
+function setConn(s,txt){var el=$('#conn');el.setAttribute('data-s',s);el.textContent=txt;}
+function checkConn(){
+  if(connErr)return;
+  if(loaded.staff&&loaded.clients&&loaded.week&&loaded.upcoming&&loaded.flow){clearTimeout(connTimer);setConn('ok','共有データに接続済み');}
+}
+function onErr(){connErr=true;clearTimeout(connTimer);setConn('error','接続できません');render();}
+
+/* ---------- render ---------- */
+function render(){
+  var v=$('#view'),t=route();
+  document.querySelectorAll('.tabs a').forEach(function(a){
+    var on=a.getAttribute('data-t')===t;a.classList.toggle('on',on);
+    if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+  });
+  updateBadges();updateWho();
+  if(!ready){return;}
+  if(!db){v.innerHTML='<div class="empty"><strong>共有データに接続できません</strong>claude.ai にサインインした状態で、共有されたリンクからこのページを開いてください。</div>';return;}
+  var fn={schedule:vSchedule,intake:vIntake,contract:vContract,done:vDone,flow:vFlow,staff:vStaff}[t]||vSchedule;
+  v.innerHTML=banner()+claimBox()+fn();
+}
+function banner(){
+  if(canWrite===false)return '<div class="note warn">この画面は閲覧のみの権限です。予定の追加や利用者の登録には、共有設定でContributor以上の権限が必要です。</div>';
+  return '';
+}
+function updateBadges(){
+  var n=clients.filter(function(c){return c.status==='new';}).length;
+  var m=clients.filter(function(c){return c.status==='contract';}).length;
+  var a=$('#b-intake'),b=$('#b-contract');
+  a.hidden=n===0;a.textContent=n;a.setAttribute('aria-label','未対応 '+n+'件');
+  b.hidden=m===0;b.textContent=m;b.setAttribute('aria-label','契約手続き中 '+m+'件');
+}
+
+/* ---------- schedule ---------- */
+function evSort(a,b){return ((a.allDay?0:1)-(b.allDay?0:1))||String(a.start||'').localeCompare(String(b.start||''));}
+function evCard(e,compact){
+  var s=staffById(e.staffId),c=clientById(e.clientId);
+  var time=e.allDay?'終日':((e.start||'')+(e.end?'–'+e.end:''));
+  var meta=(compact?'':(s?s.name:'担当未設定')+' · ')+e.type+(c?' · '+c.name+'様':'')+(e.place?' · '+e.place:'');
+  return '<button class="ev" data-a="ev-edit" data-id="'+esc(e.id)+'" style="--c:'+colorOf(s)+'">'
+    +'<span class="t">'+esc(time)+'</span><span class="ttl">'+esc(e.title||e.type)+'</span>'
+    +'<span class="meta">'+esc(meta)+'</span></button>';
+}
+function fmtDay(ds){var d=parse(ds);return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日('+WD[d.getDay()]+')';}
+function rowsFor(dates){
+  var rows=staffFilter==='all'?staff.slice():staff.filter(function(s){return s.id===staffFilter;});
+  if(staffFilter==='all'&&weekEvents.some(function(e){return dates.indexOf(e.date)>=0&&!staffById(e.staffId);}))rows.push({id:'',name:'担当未設定',color:'#6B7A8F'});
+  return rows;
+}
+function evsOf(ds,sid){
+  return weekEvents.filter(function(e){return e.date===ds&&(sid?e.staffId===sid:!staffById(e.staffId));}).sort(evSort);
+}
+function addBtn(ds,sid,name){
+  return sid?'<button class="addmini" data-a="ev-new" data-date="'+ds+'" data-staff="'+esc(sid)+'" aria-label="'+esc(name+' '+mdw(ds))+'に予定を追加">＋</button>':'';
+}
+/* one day, one column per staff */
+function dayBody(){
+  var ds=dayDate,rows=rowsFor([ds]),h='';
+  if(!rows.length)return '<div class="empty">表示するスタッフがいません。</div>';
+  h+='<div class="dcols">';
+  rows.forEach(function(s){
+    var evs=evsOf(ds,s.id);
+    h+='<section class="dcol" aria-label="'+esc(s.name)+'"><div class="dch"><span><i class="dot" style="background:'+colorOf(s)+'"></i> '+esc(s.name)+'<span class="cnt">'+evs.length+'件</span></span>'+addBtn(ds,s.id,s.name)+'</div>';
+    h+=evs.length?evs.map(function(e){return evCard(e,true);}).join(''):'<div class="noev">予定なし</div>';
+    h+='</section>';
+  });
+  return h+'</div>';
+}
+/* one week, one row per staff */
+function matrixBody(){
+  var dates=[],i,td=todayStr();
+  for(i=0;i<7;i++)dates.push(iso(addDays(weekStart,i)));
+  var rows=rowsFor(dates);
+  if(!rows.length)return '<div class="empty">表示するスタッフがいません。</div>';
+  var h='<div class="mgrid"><div class="srow mh" aria-hidden="true"><div></div>';
+  dates.forEach(function(ds){var d=parse(ds);h+='<div class="mhc'+(ds===td?' today':'')+'">'+WD[d.getDay()]+' '+(d.getMonth()+1)+'/'+d.getDate()+'</div>';});
+  h+='</div>';
+  rows.forEach(function(s){
+    h+='<section class="srow" aria-label="'+esc(s.name)+'"><div class="sname"><i class="dot" style="background:'+colorOf(s)+'"></i>'+esc(s.name)+'</div>';
+    dates.forEach(function(ds){
+      var d=parse(ds),evs=evsOf(ds,s.id);
+      h+='<div class="cell'+(ds===td?' today':'')+'"><div class="cellh"><span class="cl">'+WD[d.getDay()]+' '+(d.getMonth()+1)+'/'+d.getDate()+'</span>'+addBtn(ds,s.id,s.name)+'</div>'
+        +evs.map(function(e){return evCard(e,true);}).join('')+'</div>';
+    });
+    h+='</section>';
+  });
+  return h+'</div>';
+}
+/* one week, one column per day (all staff together) */
+function weekDaysBody(){
+  var h='<div class="week">',td=todayStr();
+  for(var i=0;i<7;i++){
+    var d=addDays(weekStart,i),ds=iso(d);
+    var evs=weekEvents.filter(function(e){return e.date===ds&&(staffFilter==='all'||e.staffId===staffFilter);}).sort(evSort);
+    var cls='day'+(ds===td?' today':'')+((d.getDay()===0||d.getDay()===6)?' we':'');
+    h+='<section class="'+cls+'" aria-label="'+esc(mdw(ds))+'"><div class="dayh"><span>'+WD[d.getDay()]+' '+(d.getMonth()+1)+'/'+d.getDate()+(ds===td?'<em>今日</em>':'')+'</span>'
+      +'<button class="addmini" data-a="ev-new" data-date="'+ds+'" aria-label="'+esc(mdw(ds))+'に予定を追加">＋</button></div>';
+    h+=evs.length?evs.map(function(e){return evCard(e,false);}).join(''):'<div class="noev">予定なし</div>';
+    h+='</section>';
+  }
+  return h+'</div>';
+}
+function vSchedule(){
+  var h='',end=addDays(weekStart,6),isDay=viewMode==='day';
+  var weekLabel=weekStart.getFullYear()+'年'+(weekStart.getMonth()+1)+'月'+weekStart.getDate()+'日〜'+(end.getMonth()+1)+'月'+end.getDate()+'日';
+  var label=isDay?fmtDay(dayDate)+(dayDate===todayStr()?'（今日）':''):weekLabel;
+  if(!staff.length&&loaded.staff){
+    h+='<div class="note">はじめに、スタッフを登録してください。予定は担当スタッフごとに色分けされます。<a href="#staff">スタッフ画面へ</a></div>';
+  }
+  h+='<div class="toolbar"><div class="weeknav">'
+    +'<button class="btn sm" data-a="nav-prev">‹ '+(isDay?'前日':'前の週')+'</button>'
+    +'<button class="btn sm" data-a="nav-today">'+(isDay?'今日':'今週')+'</button>'
+    +'<button class="btn sm" data-a="nav-next">'+(isDay?'翌日':'次の週')+' ›</button>'
+    +'<strong class="range">'+esc(label)+'</strong>'
+    +(isDay?'<input type="date" id="day-jump" class="jump" value="'+esc(dayDate)+'" aria-label="日付を指定">':'')
+    +'</div><button class="btn primary" data-a="ev-new" data-date="'+(isDay?esc(dayDate):'')+'">＋ 予定を追加</button></div>';
+  h+='<div class="seg" role="group" aria-label="表示の切り替え">'
+    +[['day','日'],['week','週'],['weekday','週（日別）']].map(function(m){
+      return '<button class="'+(viewMode===m[0]?'on':'')+'" data-a="view-mode" data-id="'+m[0]+'" aria-pressed="'+(viewMode===m[0])+'">'+m[1]+'</button>';
+    }).join('')+'</div>';
+  h+='<div class="chips"><button class="chip'+(staffFilter==='all'?' on':'')+'" data-a="filter-staff" data-id="all">全員</button>';
+  staff.forEach(function(s){
+    h+='<button class="chip'+(staffFilter===s.id?' on':'')+'" data-a="filter-staff" data-id="'+esc(s.id)+'"><i class="dot" style="background:'+colorOf(s)+'"></i>'+esc(s.name)+'</button>';
+  });
+  h+='</div>';
+  return h+(isDay?dayBody():(viewMode==='week'?matrixBody():weekDaysBody()));
+}
+/* date navigation */
+function setDay(ds){
+  dayDate=ds;
+  var ws=mondayOf(parse(ds));
+  if(iso(ws)!==iso(weekStart)){weekStart=ws;subscribeWeek();}
+  render();
+}
+function navShift(dir){
+  if(viewMode==='day'){setDay(iso(addDays(parse(dayDate),dir)));return;}
+  weekStart=addDays(weekStart,7*dir);
+  dayDate=iso(addDays(parse(dayDate),7*dir));
+  subscribeWeek();render();
+}
+function setMode(m){
+  viewMode=m;
+  try{localStorage.setItem('sb-view',m);}catch(e){}
+  var inWeek=dayDate>=iso(weekStart)&&dayDate<=iso(addDays(weekStart,6));
+  if(!inWeek)dayDate=iso(weekStart);
+  render();
+}
+
+/* ---------- flow helpers ---------- */
+function flowItems(stage){
+  var src=(flowCfg&&Array.isArray(flowCfg[stage]))?flowCfg[stage].map(function(x){return [x&&x.k,x&&x.l];}):DEFAULT_FLOW[stage];
+  return src.filter(function(p){return typeof p[0]==='string'&&/^[A-Za-z0-9_]{1,40}$/.test(p[0])&&typeof p[1]==='string'&&p[1];});
+}
+function doneOf(c,stage){var m=stage==='contract'?c.steps:c.checks;return (m&&typeof m==='object')?m:{};}
+function progress(c,stage){
+  var items=flowItems(stage),m=doneOf(c,stage),n=0,next=null;
+  items.forEach(function(p){if(m[p[0]])n++;else if(!next)next=p;});
+  return {done:n,total:items.length,next:next,items:items,map:m,complete:items.length>0&&n===items.length};
+}
+function lastActivity(c){
+  var m=c.contractDate||c.receivedDate||'',st=doneOf(c,'contract');
+  flowItems('contract').forEach(function(p){if(st[p[0]]&&st[p[0]]>m)m=st[p[0]];});
+  return m;
+}
+function checklistHtml(c,stage){
+  var pr=progress(c,stage),h='';
+  pr.items.forEach(function(p){
+    var d=pr.map[p[0]]||'';
+    h+='<div class="step'+(d?' done':'')+((pr.next&&pr.next[0]===p[0])?' next':'')+'"><span class="chkc" aria-hidden="true">'+(d?'✓':'')+'</span>'
+      +'<span class="lb">'+esc(p[1])+'</span>'
+      +'<span class="sd"><input type="date" value="'+esc(d)+'" data-a="set-step" data-id="'+esc(c.id)+'" data-stage="'+stage+'" data-step="'+esc(p[0])+'" aria-label="'+esc(p[1])+'の日付">'
+      +(d?'':'<button class="btn sm" data-a="step-today" data-id="'+esc(c.id)+'" data-stage="'+stage+'" data-step="'+esc(p[0])+'">今日</button>')+'</span></div>';
+  });
+  return h;
+}
+function checkDetails(c,stage){
+  var pr=progress(c,stage),key=c.id+':'+stage;
+  if(!pr.total)return '';
+  return '<details class="c-check" data-ok="'+esc(key)+'"'+(openChecks[key]?' open':'')+'><summary>チェックリスト <b>'+pr.done+' / '+pr.total+'</b>'
+    +(pr.complete?' <span class="pill ok">完了</span>':(pr.next?' <span class="nx">次：'+esc(pr.next[1])+'</span>':''))
+    +'</summary><div class="cl-items">'+checklistHtml(c,stage)+'</div></details>';
+}
+function flowStrip(){
+  var t=route(),nodes=[['new','intake'],['adjusting','intake'],['assessment','intake'],['contract','contract'],['active','done'],['closed','done']];
+  var h='<ol class="flow" aria-label="対応の流れ">';
+  nodes.forEach(function(n){
+    var cnt=clients.filter(function(c){return c.status===n[0];}).length;
+    h+='<li><a href="#'+n[1]+'" class="'+(n[1]===t?'on':'')+'"><span>'+esc(stLabel(n[0]))+'</span><b>'+cnt+'</b></a></li>';
+  });
+  return h+'</ol>';
+}
+
+/* ---------- intake ---------- */
+function vIntake(){
+  var all=clients.filter(function(c){return INTAKE.indexOf(c.status)>=0;});
+  var h=flowStrip()+'<div class="toolbar"><div><h2 class="pt">新規受付</h2><p class="lead">受付から契約までの利用者です。未対応は薄い赤で表示されます。行ごとのチェックリストで、次にやることを確認できます。</p></div>'
+    +'<button class="btn primary" data-a="cl-new">＋ 新規受付を登録</button></div>';
+  h+='<div class="chips"><button class="chip'+(intakeFilter==='all'?' on':'')+'" data-a="filter-intake" data-id="all">すべて '+all.length+'</button>';
+  INTAKE.forEach(function(k){
+    var n=all.filter(function(c){return c.status===k;}).length;
+    h+='<button class="chip'+(intakeFilter===k?' on':'')+'" data-a="filter-intake" data-id="'+k+'">'+esc(stLabel(k))+' '+n+'</button>';
+  });
+  h+='</div>';
+  var list=all.filter(function(c){return intakeFilter==='all'||c.status===intakeFilter;});
+  list.sort(function(a,b){return (INTAKE.indexOf(a.status)-INTAKE.indexOf(b.status))||String(a.receivedDate||'').localeCompare(String(b.receivedDate||''));});
+  if(!list.length){
+    return h+'<div class="empty"><strong>対応中の新規受付はありません</strong>電話や窓口で依頼を受けたら、「＋ 新規受付を登録」から記録してください。</div>';
+  }
+  h+='<div class="list">';
+  list.forEach(function(c){
+    var days=c.receivedDate?daysBetween(c.receivedDate,todayStr()):null;
+    var s=staffById(c.staffId),nx=nextEventOf(c.id),pr=progress(c,'intake');
+    var src=(c.source||'')+(c.sourceName?'（'+c.sourceName+'）':'');
+    var flag='';
+    if(c.status==='new')flag='<span class="pill alert">未対応'+(days!=null?' · '+days+'日経過':'')+'</span>';
+    else if(c.status==='adjusting'&&!nx)flag='<span class="pill warn">面談日が未定</span>';
+    var next=nx?'<span class="pill acc">'+esc(mdw(nx.date)+(nx.allDay?'':' '+(nx.start||''))+' '+nx.type)+'</span>':'';
+    h+='<article class="row'+(c.status==='new'?' alert':'')+'">'
+      +'<div class="dt"><b>'+esc(md(c.receivedDate))+' 受付</b>'+(days!=null&&c.status!=='new'?esc(days+'日経過'):'')+'</div>'
+      +'<div class="c-name"><div class="nm">'+esc(c.name)+' 様 <span class="pill">'+esc(c.kind||'計画相談')+'</span></div>'
+      +'<div class="sub">'+esc(src||'依頼元 未入力')+(c.phone?' · '+esc(c.phone):'')+'</div>'
+      +'<div class="sub">'+(s?'<i class="dot" style="background:'+colorOf(s)+'"></i> '+esc(s.name):'担当 未設定')+'</div></div>'
+      +'<div><select data-a="set-status" data-id="'+esc(c.id)+'" aria-label="'+esc(c.name)+'様のステータス">'+statusOpts(c.status)+'</select></div>'
+      +'<div class="c-next">'+flag+' '+next+(c.memo?'<div class="memo">'+esc(c.memo)+'</div>':'')+'</div>'
+      +'<div class="c-act act"><button class="btn sm" data-a="ev-for" data-id="'+esc(c.id)+'">予定を入れる</button><button class="btn sm" data-a="cl-edit" data-id="'+esc(c.id)+'">編集</button>'
+      +(pr.complete?'<button class="btn sm primary" data-a="go-contract" data-id="'+esc(c.id)+'">契約手続きへ</button>':'')+'</div>'
+      +'<div class="c-chk">'+checkDetails(c,'intake')+'</div>'
+      +'</article>';
+  });
+  return h+'</div>';
+}
+function statusOpts(sel){return STATUS.map(function(s){return '<option value="'+s.k+'"'+(s.k===sel?' selected':'')+'>'+esc(s.label)+'</option>';}).join('');}
+
+/* ---------- contract ---------- */
+function vContract(){
+  var list=clients.filter(function(c){return c.status==='contract';});
+  list.sort(function(a,b){return lastActivity(a).localeCompare(lastActivity(b));});
+  var h=flowStrip()+'<div class="toolbar"><div><h2 class="pt">契約手続き</h2><p class="lead">契約後の書類手続きを、日付で進み具合を管理します。日付を入れるとチェックが付きます。長く動きのない方が先頭に並びます。</p></div></div>';
+  h+='<div class="note"><details><summary>手続きの流れ（吹田市の場合）</summary><p style="margin:8px 0 0">計画案を作成して市役所へ郵送します。吹田市は計画案の段階で受給者証が発行され、事業所に届きます。届いた受給者証を確認してから本計画を作成し、各所へ郵送し、到着を確認します。</p></details></div>';
+  if(!list.length){
+    return h+'<div class="empty"><strong>契約手続き中の方はいません</strong>新規受付の画面でステータスを「契約手続き中」にすると、ここに手続きリストが表示されます。</div>';
+  }
+  h+='<div class="cards">';
+  list.forEach(function(c){
+    var pr=progress(c,'contract'),s=staffById(c.staffId);
+    var idle=pr.done<pr.total?daysBetween(lastActivity(c)||todayStr(),todayStr()):0;
+    h+='<article class="card"><h3>'+esc(c.name)+' 様</h3>'
+      +'<div class="sub"><span class="pill">'+esc(c.kind||'計画相談')+'</span>'+(c.city?'<span>'+esc(c.city)+'</span>':'')
+      +'<span>'+(s?'<i class="dot" style="background:'+colorOf(s)+'"></i> '+esc(s.name):'担当 未設定')+'</span>'
+      +(c.contractDate?'<span>契約 '+esc(md(c.contractDate))+'</span>':'')+'</div>'
+      +'<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="'+pr.total+'" aria-valuenow="'+pr.done+'"><i style="width:'+(pr.total?Math.round(pr.done/pr.total*100):0)+'%"></i></div>'
+      +'<div class="prog"><span>'+pr.done+' / '+pr.total+' 完了</span>'+(pr.complete?'<span class="pill ok">手続き完了</span>':(idle>=7?'<span class="pill warn">'+idle+'日間 動きなし</span>':''))+'</div>'
+      +'<div class="cl-items">'+checklistHtml(c,'contract')+'</div>'
+      +'<div class="cfoot"><button class="btn sm" data-a="cl-edit" data-id="'+esc(c.id)+'">編集</button><button class="btn sm" data-a="ev-for" data-id="'+esc(c.id)+'">予定を入れる</button><span class="sp"></span>'
+      +(pr.complete?'<button class="btn sm primary" data-a="go-active" data-id="'+esc(c.id)+'">利用開始にする</button>':'')+'</div></article>';
+  });
+  return h+'</div>';
+}
+
+/* ---------- done ---------- */
+function vDone(){
+  var act=clients.filter(function(c){return c.status==='active';}).sort(function(a,b){return String(b.startDate||'').localeCompare(String(a.startDate||''));});
+  var clo=clients.filter(function(c){return c.status==='closed';}).sort(function(a,b){return String(b.closedAt||'').localeCompare(String(a.closedAt||''));});
+  var h=flowStrip()+'<h3 class="sec">利用開始（'+act.length+'）</h3>';
+  if(!act.length)h+='<div class="empty">利用開始になった方がここに並びます。</div>';
+  else{
+    h+='<div class="list">';
+    act.forEach(function(c){
+      var s=staffById(c.staffId);
+      h+='<article class="row staffrow"><span class="pill ok">利用中</span>'
+        +'<div><div class="nm">'+esc(c.name)+' 様</div><div class="sub">'+esc(c.kind||'計画相談')+' · 受付 '+esc(md(c.receivedDate))+' · 開始 '+esc(md(c.startDate))+(s?' · '+esc(s.name):'')+'</div></div>'
+        +'<div class="c-act act"><button class="btn sm" data-a="cl-edit" data-id="'+esc(c.id)+'">編集</button></div>'
+        +'<div class="c-chk">'+checkDetails(c,'active')+'</div></article>';
+    });
+    h+='</div>';
+  }
+  h+='<h3 class="sec">終了・辞退（'+clo.length+'）</h3>';
+  if(!clo.length)h+='<div class="empty">終了・辞退となった方がここに残ります。</div>';
+  else{
+    h+='<div class="list">';
+    clo.forEach(function(c){
+      h+='<article class="row staffrow"><span class="pill">終了</span>'
+        +'<div><div class="nm">'+esc(c.name)+' 様</div><div class="sub">受付 '+esc(md(c.receivedDate))+' · 終了 '+esc(md(c.closedAt))+(c.closeReason?' · '+esc(c.closeReason):'')+'</div></div>'
+        +'<div class="c-act act"><button class="btn sm" data-a="cl-edit" data-id="'+esc(c.id)+'">編集</button><button class="btn sm" data-a="cl-reopen" data-id="'+esc(c.id)+'">新規受付に戻す</button></div>'
+        +'<div class="c-chk">'+checkDetails(c,'closed')+'</div></article>';
+    });
+    h+='</div>';
+  }
+  return h;
+}
+
+/* ---------- flow (手順) ---------- */
+function cfgCopy(){
+  var o={};
+  STAGES.forEach(function(st){o[st.k]=flowItems(st.k).map(function(p){return {k:p[0],l:p[1]};});});
+  return o;
+}
+function saveCfg(cfg,msg){return run(function(){return db.doc('config/flow').set(cfg);},msg);}
+function vFlow(){
+  var h='<div class="toolbar"><div><h2 class="pt">流れ・手順</h2><p class="lead">新規受付から終了までの流れと、各段階でやることです。利用者ごとのチェックリストは、ここに書かれた項目で表示されます。事業所のやり方に合わせて編集できます。</p></div>'
+    +'<button class="btn'+(flowEdit?' primary':'')+'" data-a="flow-edit">'+(flowEdit?'編集を終える':'手順を編集')+'</button></div>';
+  h+=flowStrip();
+  STAGES.forEach(function(st){
+    var items=flowItems(st.k),cnt=clients.filter(function(c){return STAGE_OF[c.status]===st.k;}).length;
+    h+='<section class="fstage"><div class="fsh"><h3>'+esc(st.label)+'</h3><span class="pill">'+cnt+'人</span></div>'
+      +'<p class="sub">'+esc(st.statuses)+'。'+esc(st.desc)+'</p><ol class="fitems">';
+    items.forEach(function(p,i){
+      if(flowEdit){
+        var at=' data-stage="'+st.k+'" data-i="'+i+'"';
+        h+='<li class="fedit"><input type="text" value="'+esc(p[1])+'" data-a="flow-label"'+at+' aria-label="項目名">'
+          +'<button class="btn sm" data-a="flow-up"'+at+(i===0?' disabled':'')+' aria-label="上へ">↑</button>'
+          +'<button class="btn sm" data-a="flow-down"'+at+(i===items.length-1?' disabled':'')+' aria-label="下へ">↓</button>'
+          +'<button class="btn sm danger" data-a="flow-del"'+at+'>削除</button></li>';
+      }else h+='<li>'+esc(p[1])+'</li>';
+    });
+    if(!items.length)h+='<li class="fnone">項目がありません</li>';
+    h+='</ol>';
+    if(flowEdit)h+='<div class="addrow"><input type="text" id="flow-new-'+st.k+'" placeholder="項目を追加" aria-label="'+esc(st.label)+'に項目を追加"><button class="btn" data-a="flow-add" data-stage="'+st.k+'">追加</button></div>';
+    h+='</section>';
+  });
+  if(flowEdit)h+='<div class="addrow"><button class="btn danger" data-a="flow-reset">初期の手順に戻す</button></div><p class="lead" style="margin-top:8px">項目を削除しても、すでに入力した日付は残ります。</p>';
+  return h;
+}
+
+/* ---------- staff ---------- */
+function vStaff(){
+  var h='<h2 class="pt">スタッフ</h2><p class="lead">予定の担当者です。色は予定カードの左端に表示されます。丸を押すと色を変えられます。</p>'
+    +'<div class="note"><details><summary>スタッフ一人ひとりのログインのしくみ</summary><ol style="margin:8px 0 0;padding-left:20px"><li>管理者が、ここにスタッフの名前を追加します。</li><li>管理者が、このページの共有設定でスタッフ本人のclaude.aiアカウント（メールアドレス）を招待します（権限はContributor以上）。</li><li>スタッフ本人が自分のアカウントで開き、自分の名前の横の「これは私です」を押します。</li></ol><p style="margin:8px 0 0">以後は、そのアカウントが本人のログインIDとして使われ、画面右上に名前が表示されます。予定・利用者を保存したときの「最終更新者」も記録されます。</p></details></div>';
+  if(!staff.length)h+='<div class="empty"><strong>スタッフがまだ登録されていません</strong>下の欄から追加してください。</div>';
+  else{
+    h+='<div class="list">';
+    staff.forEach(function(s){
+      var mine=me&&me.id&&s.uid===me.id;
+      h+='<div class="row staffrow"><button class="colorbtn" data-a="staff-color" data-id="'+esc(s.id)+'" style="background:'+colorOf(s)+'" aria-label="'+esc(s.name)+'の色を変更"></button>'
+        +'<input type="text" value="'+esc(s.name)+'" data-a="staff-name" data-id="'+esc(s.id)+'" aria-label="スタッフ名">'
+        +(mine?'<span class="pill acc">あなた・ログイン連携済み</span>':(s.uid?'<span class="pill ok">連携済み</span>':((me&&me.id&&!myStaffId())?'<button class="btn sm primary" data-a="staff-claim" data-id="'+esc(s.id)+'">これは私です</button>':'<span class="pill">未連携</span>')))
+        +'<div class="c-act act"><button class="btn sm danger" data-a="staff-del" data-id="'+esc(s.id)+'">削除</button></div></div>';
+    });
+    h+='</div>';
+  }
+  h+='<div class="addrow"><input type="text" id="staff-new" placeholder="スタッフの名前" aria-label="新しいスタッフの名前"><button class="btn primary" data-a="staff-add">追加</button>';
+  if(me&&me.id&&!myStaffId())h+='<button class="btn" data-a="staff-me">自分'+(me.name?'（'+esc(me.name)+'）':'')+'を登録</button>';
+  return h+'</div>';
+}
+
+/* ---------- modal ---------- */
+function openModal(html){var m=$('#modal');m.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>';m.hidden=false;var f=m.querySelector('input,select,textarea');if(f)f.focus();}
+function closeModal(){var m=$('#modal');m.hidden=true;m.innerHTML='';}
+function opt(list,sel,blank){return (blank?'<option value="">'+esc(blank)+'</option>':'')+list.map(function(x){return '<option value="'+esc(x)+'"'+(x===sel?' selected':'')+'>'+esc(x)+'</option>';}).join('');}
+
+function openEvent(ev,prefill){
+  if(!staff.length){toast('先にスタッフを登録してください');location.hash='#staff';return;}
+  var isNew=!ev;
+  var e=ev||Object.assign({date:todayStr(),start:'10:00',end:'11:00',allDay:false,staffId:myStaffId()||(staffFilter!=='all'?staffFilter:''),type:'面談',title:'',clientId:'',place:'',note:''},prefill||{});
+  var so=staff.map(function(s){return '<option value="'+esc(s.id)+'"'+(s.id===e.staffId?' selected':'')+'>'+esc(s.name)+'</option>';}).join('');
+  var co='<option value="">（利用者なし）</option>'+clients.filter(function(c){return c.status!=='closed'||c.id===e.clientId;}).map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===e.clientId?' selected':'')+'>'+esc(c.name)+'</option>';}).join('');
+  openModal('<form id="mf" data-kind="event" data-id="'+esc(e.id||'')+'"><h2>'+(isNew?'予定を追加':'予定を編集')+'</h2>'+(e.updatedBy&&staffById(e.updatedBy)?'<p class="lead">最終更新：'+esc(staffById(e.updatedBy).name)+'</p>':'')+'<div class="fg">'
+    +'<label class="full">件名<input id="f-title" value="'+esc(e.title)+'" placeholder="例：初回面談、担当者会議"></label>'
+    +'<label>日付<input id="f-date" type="date" required value="'+esc(e.date)+'"></label>'
+    +'<label>担当スタッフ<select id="f-staff" required><option value="">選択してください</option>'+so+'</select></label>'
+    +'<label>開始<input id="f-start" type="time" value="'+esc(e.start||'')+'"'+(e.allDay?' disabled':'')+'></label>'
+    +'<label>終了<input id="f-end" type="time" value="'+esc(e.end||'')+'"'+(e.allDay?' disabled':'')+'></label>'
+    +'<label class="full inl"><input id="f-all" type="checkbox"'+(e.allDay?' checked':'')+'> 終日（休み・出張など）</label>'
+    +'<label>種類<select id="f-type">'+opt(TYPES,e.type)+'</select></label>'
+    +'<label>利用者<select id="f-client">'+co+'</select></label>'
+    +'<label class="full">場所<input id="f-place" value="'+esc(e.place)+'" placeholder="例：事業所、ご自宅、市役所"></label>'
+    +'<label class="full">メモ<textarea id="f-note" rows="3">'+esc(e.note)+'</textarea></label>'
+    +'</div><div class="actions">'+(isNew?'':'<button type="button" class="btn danger" data-a="ev-del">削除</button>')
+    +'<span class="sp"></span><button type="button" class="btn" data-a="modal-close">キャンセル</button><button type="submit" class="btn primary">保存</button></div></form>');
+}
+function openClient(c){
+  var isNew=!c;
+  var x=c||{name:'',receivedDate:todayStr(),kind:'計画相談',source:'',sourceName:'',phone:'',city:'',staffId:myStaffId(),status:'new',memo:'',closeReason:''};
+  var so='<option value="">未設定</option>'+staff.map(function(s){return '<option value="'+esc(s.id)+'"'+(s.id===x.staffId?' selected':'')+'>'+esc(s.name)+'</option>';}).join('');
+  openModal('<form id="mf" data-kind="client" data-id="'+esc(x.id||'')+'"><h2>'+(isNew?'新規受付を登録':'利用者情報を編集')+'</h2><div class="fg">'
+    +'<label>氏名<input id="c-name" required value="'+esc(x.name)+'"><span class="hint">事業所の個人情報の取り扱いルールに従って入力してください。</span></label>'
+    +'<label>受付日<input id="c-recv" type="date" required value="'+esc(x.receivedDate)+'"></label>'
+    +'<label>相談の種類<select id="c-kind">'+opt(KINDS,x.kind)+'</select></label>'
+    +'<label>ステータス<select id="c-status">'+statusOpts(x.status)+'</select></label>'
+    +'<label>依頼元<select id="c-src">'+opt(SOURCES,x.source,'選択してください')+'</select></label>'
+    +'<label>依頼元の名称<input id="c-srcname" value="'+esc(x.sourceName)+'" placeholder="例：○○センター"></label>'
+    +'<label>連絡先<input id="c-phone" value="'+esc(x.phone)+'" inputmode="tel"></label>'
+    +'<label>支給決定する市区町村<input id="c-city" value="'+esc(x.city)+'" placeholder="例：吹田市"></label>'
+    +'<label class="full">担当スタッフ<select id="c-staff">'+so+'</select></label>'
+    +'<label class="full">メモ（次にやること・連絡の経緯など）<textarea id="c-memo" rows="3">'+esc(x.memo)+'</textarea></label>'
+    +'<label class="full" id="c-closewrap"'+(x.status==='closed'?'':' hidden')+'>終了・辞退の理由<input id="c-close" value="'+esc(x.closeReason)+'"></label>'
+    +'</div><div class="actions">'+(isNew?'':'<button type="button" class="btn danger" data-a="cl-del">削除</button>')
+    +'<span class="sp"></span><button type="button" class="btn" data-a="modal-close">キャンセル</button><button type="submit" class="btn primary">保存</button></div></form>');
+}
+
+/* ---------- writes ---------- */
+async function run(fn,okMsg){
+  try{await fn();if(okMsg)toast(okMsg);return true;}catch(e){toast(errText(e));return false;}
+}
+function statusPatch(c,newStatus){
+  var p={status:newStatus},t=todayStr();
+  if(newStatus==='contract'&&!c.contractDate)p.contractDate=t;
+  if(newStatus==='active'&&!c.startDate)p.startDate=t;
+  if(newStatus==='closed'&&!c.closedAt)p.closedAt=t;
+  return p;
+}
+async function saveEvent(form){
+  var id=form.getAttribute('data-id');
+  var allDay=$('#f-all').checked;
+  var d={
+    title:$('#f-title').value.trim(),date:$('#f-date').value,staffId:$('#f-staff').value,
+    allDay:allDay,start:allDay?'':$('#f-start').value,end:allDay?'':$('#f-end').value,
+    type:$('#f-type').value,clientId:$('#f-client').value,place:$('#f-place').value.trim(),note:$('#f-note').value.trim(),
+    updatedAt:new Date().toISOString(),updatedBy:myStaffId()
+  };
+  if(!d.date||!d.staffId){toast('日付と担当スタッフを選んでください');return;}
+  if(!allDay&&d.start&&d.end&&d.end<d.start){toast('終了時刻が開始時刻より前になっています');return;}
+  var ok=await run(function(){return (id?db.doc('events/'+id):db.collection('events').doc()).set(d);},'予定を保存しました');
+  if(ok){
+    closeModal();
+    var ws=mondayOf(parse(d.date));
+    if(iso(ws)!==iso(weekStart)){weekStart=ws;dayDate=d.date;subscribeWeek();}
+    else if(viewMode==='day'){dayDate=d.date;}
+    if(route()!=='schedule'&&!id){/* stay on current tab */}
+    render();
+  }
+}
+async function saveClient(form){
+  var id=form.getAttribute('data-id');
+  var d={
+    name:$('#c-name').value.trim(),receivedDate:$('#c-recv').value,kind:$('#c-kind').value,status:$('#c-status').value,
+    source:$('#c-src').value,sourceName:$('#c-srcname').value.trim(),phone:$('#c-phone').value.trim(),city:$('#c-city').value.trim(),
+    staffId:$('#c-staff').value,memo:$('#c-memo').value.trim(),closeReason:$('#c-close').value.trim(),
+    updatedBy:myStaffId(),updatedAt:new Date().toISOString()
+  };
+  if(!d.name||!d.receivedDate){toast('氏名と受付日を入力してください');return;}
+  var ok;
+  if(id){
+    var cur=clientById(id)||{};
+    var p=cur.status!==d.status?statusPatch(cur,d.status):{};
+    ok=await run(function(){return db.doc('clients/'+id).update(Object.assign(d,p));},'保存しました');
+  }else{
+    var base=statusPatch({},d.status);
+    d.createdAt=new Date().toISOString();d.steps={};d.checks={};
+    ok=await run(function(){return db.collection('clients').doc().set(Object.assign(d,base));},'新規受付を登録しました');
+  }
+  if(ok)closeModal();
+}
+function setStatus(id,k){
+  var c=clientById(id);if(!c)return;
+  run(function(){return db.doc('clients/'+id).update(statusPatch(c,k));},k==='closed'?'終了・辞退に移しました。理由は「利用開始・終了」の編集から入力できます':'「'+stLabel(k)+'」に変更しました');
+}
+function setCheck(id,stage,key,val){
+  var c=clientById(id);if(!c)return;
+  var f=stage==='contract'?'steps':'checks',patch={};
+  patch[f]={};patch[f][key]=val;
+  run(function(){return db.doc('clients/'+id).update(patch);});
+}
+function armDelete(btn,fn){
+  if(btn.getAttribute('data-armed')){fn();return;}
+  btn.setAttribute('data-armed','1');var old=btn.textContent;btn.textContent='本当に削除';
+  setTimeout(function(){if(btn.isConnected){btn.removeAttribute('data-armed');btn.textContent=old;}},4000);
+}
+
+/* ---------- subscriptions ---------- */
+function subscribeWeek(){
+  if(unsubWeek){unsubWeek();unsubWeek=null;}
+  if(!db)return;
+  var a=iso(weekStart),b=iso(addDays(weekStart,6));
+  unsubWeek=db.collection('events').where('date','>=',a).where('date','<=',b).onSnapshot(function(snap){
+    weekEvents=snap.docs.map(toObj);loaded.week=true;checkConn();render();
+  },onErr);
+}
+function startSync(){
+  setConn('connecting','接続中…');
+  connTimer=setTimeout(function(){if(!(loaded.staff&&loaded.clients&&loaded.week&&loaded.upcoming&&loaded.flow)&&!connErr)setConn('connecting','接続に時間がかかっています…');},10000);
+  db.collection('staff').onSnapshot(function(snap){
+    staff=snap.docs.map(toObj).sort(function(a,b){return (a.order||0)-(b.order||0);});
+    loaded.staff=true;checkConn();render();
+  },onErr);
+  db.doc('config/flow').onSnapshot(function(snap){
+    flowCfg=snap.exists?snap.data():null;loaded.flow=true;checkConn();render();
+  },onErr);
+  db.collection('clients').onSnapshot(function(snap){
+    clients=snap.docs.map(toObj);loaded.clients=true;checkConn();render();
+  },onErr);
+  db.collection('events').where('date','>=',todayStr()).orderBy('date').limit(500).onSnapshot(function(snap){
+    upcoming=snap.docs.map(toObj);loaded.upcoming=true;checkConn();render();
+  },onErr);
+  subscribeWeek();
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-a]');
+  if(e.target.id==='modal'){closeModal();return;}
+  if(!el)return;
+  var tag=el.tagName;if(tag!=='BUTTON')return;
+  var a=el.getAttribute('data-a'),id=el.getAttribute('data-id');
+  if(a==='nav-prev'){navShift(-1);}
+  else if(a==='nav-next'){navShift(1);}
+  else if(a==='nav-today'){setDay(todayStr());}
+  else if(a==='view-mode'){setMode(id);}
+  else if(a==='filter-staff'){staffFilter=id;render();}
+  else if(a==='filter-intake'){intakeFilter=id;render();}
+  else if(a==='ev-new'){
+    var pf={},pd=el.getAttribute('data-date'),ps=el.getAttribute('data-staff');
+    if(pd)pf.date=pd;if(ps)pf.staffId=ps;
+    openEvent(null,pf);
+  }
+  else if(a==='ev-edit'){var ev=weekEvents.filter(function(x){return x.id===id;})[0]||upcoming.filter(function(x){return x.id===id;})[0];if(ev)openEvent(ev);}
+  else if(a==='ev-for'){var c=clientById(id);if(c)openEvent(null,{clientId:c.id,type:'面談',staffId:c.staffId||myStaffId()});}
+  else if(a==='ev-del'){var fid=$('#mf').getAttribute('data-id');armDelete(el,function(){run(function(){return db.doc('events/'+fid).delete();},'予定を削除しました').then(function(ok){if(ok)closeModal();});});}
+  else if(a==='cl-new'){openClient(null);}
+  else if(a==='cl-edit'){var c2=clientById(id);if(c2)openClient(c2);}
+  else if(a==='cl-del'){var cid=$('#mf').getAttribute('data-id');armDelete(el,function(){run(function(){return db.doc('clients/'+cid).delete();},'削除しました').then(function(ok){if(ok)closeModal();});});}
+  else if(a==='cl-reopen'){var c3=clientById(id);if(c3)run(function(){return db.doc('clients/'+id).update({status:'new',closedAt:''});},'新規受付に戻しました');}
+  else if(a==='step-today'){setCheck(id,el.getAttribute('data-stage')||'contract',el.getAttribute('data-step'),todayStr());}
+  else if(a==='go-active'){setStatus(id,'active');}
+  else if(a==='go-contract'){setStatus(id,'contract');}
+  else if(a==='flow-edit'){flowEdit=!flowEdit;render();}
+  else if(a==='flow-add'){
+    var fa_st=el.getAttribute('data-stage'),fa_in=$('#flow-new-'+fa_st),fa_l=fa_in?fa_in.value.trim():'';
+    if(!fa_l){toast('項目名を入力してください');return;}
+    var fa_cfg=cfgCopy();fa_cfg[fa_st].push({k:'u'+Date.now().toString(36),l:fa_l});saveCfg(fa_cfg,'項目を追加しました');
+  }
+  else if(a==='flow-up'||a==='flow-down'){
+    var fu_st=el.getAttribute('data-stage'),fu_i=+el.getAttribute('data-i'),fu_j=a==='flow-up'?fu_i-1:fu_i+1,fu_cfg=cfgCopy();
+    if(fu_j<0||fu_j>=fu_cfg[fu_st].length)return;
+    var fu_t=fu_cfg[fu_st][fu_i];fu_cfg[fu_st][fu_i]=fu_cfg[fu_st][fu_j];fu_cfg[fu_st][fu_j]=fu_t;saveCfg(fu_cfg);
+  }
+  else if(a==='flow-del'){
+    var fd_st=el.getAttribute('data-stage'),fd_i=+el.getAttribute('data-i');
+    armDelete(el,function(){var fd_cfg=cfgCopy();fd_cfg[fd_st].splice(fd_i,1);saveCfg(fd_cfg,'項目を削除しました');});
+  }
+  else if(a==='flow-reset'){
+    armDelete(el,function(){var fr_cfg={};STAGES.forEach(function(x){fr_cfg[x.k]=DEFAULT_FLOW[x.k].map(function(q){return {k:q[0],l:q[1]};});});saveCfg(fr_cfg,'初期の手順に戻しました');});
+  }
+  else if(a==='modal-close'){closeModal();}
+  else if(a==='tour-start'){startTour();}
+  else if(a==='tour-next'){tourGo(tourI+1);}
+  else if(a==='tour-prev'){tourGo(tourI-1);}
+  else if(a==='tour-end'){endTour(true);}
+  else if(a==='staff-claim'){
+    if(!me||!me.id||myStaffId())return;
+    var sc=staffById(id);if(!sc||sc.uid)return;
+    run(function(){return db.doc('staff/'+id).update({uid:me.id});},'「'+sc.name+'」としてログイン連携しました');
+  }
+  else if(a==='claim-new'){
+    var cn=$('#claim-name'),cnm=cn?cn.value.trim():'';if(!cnm){toast('お名前を入力してください');if(cn)cn.focus();return;}
+    if(!me||!me.id||myStaffId())return;
+    run(function(){return db.collection('staff').doc().set({name:cnm,uid:me.id,color:COLORS[staff.length%COLORS.length],order:Date.now()});},'スタッフとして登録しました');
+  }
+  else if(a==='staff-add'){
+    var inp=$('#staff-new'),nm=inp.value.trim();if(!nm){toast('名前を入力してください');return;}
+    run(function(){return db.collection('staff').doc().set({name:nm,color:COLORS[staff.length%COLORS.length],order:Date.now()});},'スタッフを追加しました');
+  }
+  else if(a==='staff-me'){
+    var nm2=(me&&me.name)||'';
+    if(!nm2){var i2=$('#staff-new');nm2=i2?i2.value.trim():'';}
+    if(!nm2){toast('名前を入力してから押してください');var i3=$('#staff-new');if(i3)i3.focus();return;}
+    run(function(){return db.collection('staff').doc().set({name:nm2,uid:me.id,color:COLORS[staff.length%COLORS.length],order:Date.now()});},'自分を登録しました');
+  }
+  else if(a==='staff-color'){
+    var s=staffById(id);if(!s)return;
+    var idx=COLORS.indexOf(s.color);var nc=COLORS[(idx+1)%COLORS.length];
+    run(function(){return db.doc('staff/'+id).update({color:nc});});
+  }
+  else if(a==='staff-del'){armDelete(el,function(){run(function(){return db.doc('staff/'+id).delete();},'スタッフを削除しました');});}
+});
+document.addEventListener('change',function(e){
+  var t=e.target;
+  if(t.id==='day-jump'){if(t.value)setDay(t.value);return;}
+  if(t.id==='f-all'){$('#f-start').disabled=t.checked;$('#f-end').disabled=t.checked;return;}
+  if(t.id==='c-status'){$('#c-closewrap').hidden=t.value!=='closed';return;}
+  var a=t.getAttribute&&t.getAttribute('data-a');if(!a)return;
+  var id=t.getAttribute('data-id');
+  if(a==='set-status')setStatus(id,t.value);
+  else if(a==='set-step')setCheck(id,t.getAttribute('data-stage')||'contract',t.getAttribute('data-step'),t.value);
+  else if(a==='flow-label'){
+    var lb=t.value.trim(),lst=t.getAttribute('data-stage'),li=+t.getAttribute('data-i');
+    if(!lb){render();return;}
+    var lcfg=cfgCopy();if(lcfg[lst]&&lcfg[lst][li]){lcfg[lst][li].l=lb;saveCfg(lcfg);}
+  }
+  else if(a==='staff-name'){var nm=t.value.trim();if(!nm){render();return;}run(function(){return db.doc('staff/'+id).update({name:nm});});}
+});
+document.addEventListener('submit',function(e){
+  var f=e.target;if(f.id!=='mf')return;
+  e.preventDefault();
+  if(f.getAttribute('data-kind')==='event')saveEvent(f);else saveClient(f);
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#modal').hidden)closeModal();});
+document.addEventListener('toggle',function(e){var t=e.target;if(t&&t.tagName==='DETAILS'&&t.getAttribute('data-ok'))openChecks[t.getAttribute('data-ok')]=t.open;},true);
+window.addEventListener('hashchange',render);
+
+/* ---------- who / claim ---------- */
+var MANUAL_URL='https://claude.ai/artifact/PE1BCRafa66nrGfJroxUPB';
+function updateWho(){
+  var w=$('#who');if(!w)return;
+  var sid=myStaffId(),st=sid?staffById(sid):null;
+  if(st){w.hidden=false;w.className='pill acc';w.textContent='ログイン中：'+st.name;}
+  else if(me&&me.id&&ready&&loaded.staff){w.hidden=false;w.className='pill warn';w.textContent='スタッフ未登録';}
+  else w.hidden=true;
+  var ml=$('#manual-link');if(ml){if(MANUAL_URL){ml.href=MANUAL_URL;ml.hidden=false;}else ml.hidden=true;}
+}
+function claimBox(){
+  if(!me||!me.id||!loaded.staff||myStaffId())return '';
+  var free=staff.filter(function(s){return !s.uid;});
+  var h='<div class="claim" id="claim"><h3>はじめに：あなたのスタッフ登録</h3><p>ログインしているアカウントを、スタッフの一人として登録します。最初の1回だけです。</p>';
+  if(free.length){
+    h+='<p style="margin-bottom:6px"><b>すでに名前が追加されている場合</b>は、自分の名前を選んでください。</p><div class="cl-list">'
+      +free.map(function(s){return '<button class="btn primary" data-a="staff-claim" data-id="'+esc(s.id)+'">'+esc(s.name)+'</button>';}).join('')+'</div>';
+  }
+  h+='<p style="margin-bottom:6px"><b>名前がない場合</b>は、お名前を入力して登録します。</p><div class="addrow"><input type="text" id="claim-name" placeholder="例：松本" value="'+esc(me.name||'')+'" aria-label="あなたの名前"><button class="btn primary" data-a="claim-new">この名前で登録</button></div></div>';
+  return h;
+}
+
+/* ---------- tutorial ---------- */
+var TOUR=[
+  {t:'ようこそ',x:'相談支援ボードは、スタッフの予定と、新規の利用者さんの対応状況をみんなで共有するためのアプリです。約1分で使い方をご案内します。',r:'schedule'},
+  {t:'スケジュール',x:'スタッフごとの予定が見られます。「日」「週」を切り替えて、「予定を追加」から面談や訪問を登録します。予定をクリックすると編集できます。',r:'schedule',s:'.tabs a[data-t=schedule]'},
+  {t:'新規受付',x:'依頼を受けたらここに登録します。「未対応」は薄い赤で目立ち、経過日数が出ます。各利用者さんの「チェックリスト」で、やることを日付で記録します。',r:'intake',s:'.tabs a[data-t=intake]'},
+  {t:'契約手続き',x:'計画案の作成から本計画の送付・到着確認まで、6つの手続きの進み具合を日付で記録します。吹田市は、計画案の段階で受給者証が事業所に届きます。',r:'contract',s:'.tabs a[data-t=contract]'},
+  {t:'利用開始・終了',x:'利用が始まった方、終了・辞退された方がここに分かれて並びます。進行中の方と混ざらないので、見やすくなります。',r:'done',s:'.tabs a[data-t=done]'},
+  {t:'流れ・手順',x:'受付から終了までの流れと、各段階のやることの一覧です。事業所のやり方に合わせて、項目を直したり増やしたりできます。',r:'flow',s:'.tabs a[data-t=flow]'},
+  {t:'スタッフとログイン',x:'スタッフを追加し、本人のアカウントで開いて「これは私です」を押すと、一人ひとりのログインになります。保存した人の名前も記録されます。',r:'staff',s:'.tabs a[data-t=staff]'},
+  {t:'最後に',x:'利用者さんの氏名や連絡先は個人情報です。事業所の個人情報の取り扱いルールに沿って入力してください。このガイドは「使い方ガイド」ボタンからいつでも見直せます。',r:'schedule',s:'#tour-btn'}
+];
+var tourI=0,tourOn=false;
+function tourEl(){
+  var t=$('#tour');
+  if(!t){
+    t=document.createElement('div');t.id='tour';t.hidden=true;
+    t.innerHTML='<div class="hole none"></div><div class="tcard" role="dialog" aria-modal="true" aria-labelledby="tour-h"><h3 id="tour-h"></h3><p id="tour-x"></p><div class="tfoot"><span class="tn" id="tour-n"></span><button class="btn sm" data-a="tour-end" id="tour-skip">やめる</button><button class="btn sm" data-a="tour-prev" id="tour-pv">戻る</button><button class="btn sm primary" data-a="tour-next" id="tour-nx">次へ</button></div></div>';
+    document.body.appendChild(t);
+  }
+  return t;
+}
+function startTour(){tourOn=true;tourEl().hidden=false;closeModal();tourGo(0);}
+function endTour(mark){
+  tourOn=false;var t=$('#tour');if(t)t.hidden=true;
+  if(mark){try{localStorage.setItem('sb-tour-done','1');}catch(e){}}
+  var b=$('#tour-btn');if(b)b.focus();
+}
+function tourGo(i){
+  if(i>=TOUR.length){endTour(true);return;}
+  if(i<0)i=0;
+  tourI=i;var st=TOUR[i],t=tourEl();
+  if(st.r&&route()!==st.r){location.hash='#'+st.r;render();}
+  $('#tour-h').textContent=st.t;$('#tour-x').textContent=st.x;
+  $('#tour-n').textContent=(i+1)+' / '+TOUR.length;
+  $('#tour-pv').hidden=i===0;
+  $('#tour-nx').textContent=i===TOUR.length-1?'完了':'次へ';
+  $('#tour-nx').focus();
+  tourPlace();
+}
+function tourPlace(){
+  if(!tourOn)return;
+  var st=TOUR[tourI],hole=$('#tour .hole'),card=$('#tour .tcard'),el=st.s?$(st.s):null;
+  var vw=window.innerWidth,vh=window.innerHeight,cw=card.offsetWidth,ch=card.offsetHeight;
+  if(el){
+    var r=el.getBoundingClientRect();
+    hole.className='hole';
+    hole.style.left=(r.left-6)+'px';hole.style.top=(r.top-4)+'px';hole.style.width=(r.width+12)+'px';hole.style.height=(r.height+8)+'px';
+    var top=r.bottom+14;if(top+ch>vh-12)top=Math.max(12,r.top-ch-14);
+    var left=Math.min(Math.max(16,r.left),vw-cw-16);
+    card.style.left=left+'px';card.style.top=top+'px';
+  }else{
+    hole.className='hole none';hole.style.cssText='';
+    card.style.left=Math.max(16,(vw-cw)/2)+'px';card.style.top=Math.max(16,(vh-ch)/2)+'px';
+  }
+}
+window.addEventListener('resize',tourPlace);
+document.addEventListener('keydown',function(e){
+  if(!tourOn)return;
+  if(e.key==='Escape'){endTour(true);}
+  else if(e.key==='ArrowRight'){tourGo(tourI+1);}
+  else if(e.key==='ArrowLeft'){tourGo(tourI-1);}
+});
+function maybeAutoTour(){
+  var done=false;try{done=localStorage.getItem('sb-tour-done')==='1';}catch(e){}
+  if(!done&&db)setTimeout(function(){if(!tourOn)startTour();},700);
+}
+
+/* ---------- boot ---------- */
+async function use(n){try{return window.claude&&window.claude.use?await window.claude.use(n):null;}catch(e){return null;}}
+async function init(){
+  db=await use('db');user=await use('user');
+  if(user){try{me=await user.me();}catch(e){me=null;}try{canWrite=await user.can('data.write');}catch(e){canWrite=null;}}
+  ready=true;
+  if(!db){setConn('error','未接続');render();return;}
+  startSync();render();maybeAutoTour();
+}
+render();
+init();
+})();
+</script>

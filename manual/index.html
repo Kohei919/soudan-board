@@ -1,0 +1,150 @@
+<title>相談支援ボード 使い方</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;700&display=swap">
+<style>
+/* Layout: one reading column. Intro, four video chapters (video + steps), FAQ. */
+:root{
+  --bg:#F4F6F9; --surface:#FFFFFF; --surface-2:#EBEFF5; --ink:#1B2331; --ink-2:#5B6577; --line:#DAE0E9;
+  --accent:#2C4C8F; --accent-ink:#FFFFFF; --accent-soft:#E2E9F7;
+  --warn-bg:#FFF1D6; --warn-ink:#865600; --warn-line:#EFD59A;
+  --font-body:"Noto Sans JP",system-ui,-apple-system,"Hiragino Sans","Yu Gothic",sans-serif;
+  --font-head:"Shippori Mincho","Noto Serif JP","Hiragino Mincho ProN",serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#11151C; --surface:#1A212B; --surface-2:#232C39; --ink:#E7ECF3; --ink-2:#9BA6B8; --line:#2D3746;
+    --accent:#92ABE8; --accent-ink:#0F1420; --accent-soft:#25314F;
+    --warn-bg:#3A2E13; --warn-ink:#EBC673; --warn-line:#5A4720;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#11151C; --surface:#1A212B; --surface-2:#232C39; --ink:#E7ECF3; --ink-2:#9BA6B8; --line:#2D3746;
+  --accent:#92ABE8; --accent-ink:#0F1420; --accent-soft:#25314F;
+  --warn-bg:#3A2E13; --warn-ink:#EBC673; --warn-line:#5A4720;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.8}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.col{max-width:860px;margin:0 auto;min-width:0}
+header.hero{background:var(--surface);border-bottom:1px solid var(--line);padding-block:28px 22px}
+.mark{width:34px;height:34px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-family:var(--font-head);font-weight:700;font-size:18px}
+.eyebrow{display:flex;align-items:center;gap:10px;color:var(--ink-2);font-size:13px;margin-bottom:10px}
+h1{font-family:var(--font-head);font-size:28px;line-height:1.4;margin:0 0 8px;letter-spacing:.03em}
+.lead{margin:0;color:var(--ink-2);max-width:60ch}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+nav.toc a{padding:5px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);text-decoration:none;font-size:13px}
+nav.toc a:hover{background:var(--surface-2)}
+nav.toc a:focus-visible,summary:focus-visible,video:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+section{padding-block:30px 6px}
+h2{font-family:var(--font-head);font-size:21px;margin:0 0 6px;letter-spacing:.03em;display:flex;gap:12px;align-items:center}
+h2 .no{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-family:var(--font-body);font-size:15px;font-weight:700}
+.sub{margin:0 0 14px;color:var(--ink-2);font-size:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:14px}
+.video{background:#000;border-radius:10px;overflow:hidden;border:1px solid var(--line);margin-bottom:14px}
+.video video{display:block;width:100%;height:auto;aspect-ratio:1100/700;background:#000}
+.cap{font-size:12.5px;color:var(--ink-2);margin:-6px 0 14px}
+ol.steps{margin:0;padding-left:22px}
+ol.steps li{padding:3px 0}
+ol.steps li b{font-weight:700}
+.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.who .card{margin:0}
+.who h3{margin:0 0 4px;font-size:15px}
+.who p{margin:0;font-size:13.5px;color:var(--ink-2)}
+@media (max-width:700px){.who{grid-template-columns:1fr}}
+.note{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line);border-radius:10px;padding:12px 16px;font-size:14px;margin-bottom:14px}
+.note b{font-weight:700}
+details{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:500}
+details p{margin:8px 0 0;color:var(--ink-2);font-size:14px}
+footer{padding-block:26px 56px;color:var(--ink-2);font-size:12.5px}
+h2[id]{scroll-margin-top:12px}
+</style>
+
+<header class="hero gut"><div class="col">
+  <div class="eyebrow"><span class="mark" aria-hidden="true">相</span>アール相談支援事業所　スタッフ向け</div>
+  <h1>相談支援ボードの使い方</h1>
+  <p class="lead">スタッフの予定の共有と、新規の利用者さんの対応管理をひとつの画面で行うアプリです。短い動画（各30〜45秒）を見ながら、順番に覚えられます。</p>
+  <nav class="toc" aria-label="目次">
+    <a href="#start">はじめる前に</a><a href="#ch1">1 ログインとガイド</a><a href="#ch2">2 スケジュール</a><a href="#ch3">3 新規受付〜契約</a><a href="#ch4">4 利用開始・終了と手順</a><a href="#faq">困ったとき</a>
+  </nav>
+</div></header>
+
+<main class="gut"><div class="col">
+
+<section>
+  <h2 id="start">はじめる前に：ログインのしくみ</h2>
+  <p class="sub">専用のID・パスワードはありません。スタッフ一人ひとりの claude.ai アカウントが、そのままログインIDになります。</p>
+  <div class="who">
+    <div class="card"><h3>① 管理者が名前を追加</h3><p>アプリの「スタッフ」画面で、スタッフの名前を追加します。</p></div>
+    <div class="card"><h3>② 管理者が招待</h3><p>アプリの共有設定で、スタッフ本人のメールアドレスを招待します。権限は「Contributor（共同作業者）」以上にします。</p></div>
+    <div class="card"><h3>③ 本人が「これは私です」</h3><p>本人が自分のアカウントでアプリを開き、自分の名前を選びます。最初の1回だけです。</p></div>
+  </div>
+  <div class="note" style="margin-top:14px"><b>権限の目安：</b>Contributor以上の方は、予定・利用者の入力ができます。それより下の権限の方は、利用者情報を見ることができません（個人情報を守るための設定です）。</div>
+</section>
+
+<section>
+  <h2 id="ch1"><span class="no">1</span>ログインとガイド</h2>
+  <p class="sub">初めて開くと、使い方ガイドが自動で始まります。そのあと、ご自分の名前を選びます。</p>
+  <div class="video"><video controls preload="metadata" playsinline src="videos/c1.mp4#t=1.5" aria-label="動画1：ログインとガイド"></video></div>
+  <div class="card"><ol class="steps">
+    <li>初めて開くと、<b>ガイド</b>が始まります。「次へ」で進み、「やめる」でいつでも閉じられます。</li>
+    <li>画面上部の<b>「はじめに：あなたのスタッフ登録」</b>で、ご自分の名前を押します。名前がなければ、入力して「この名前で登録」を押します。</li>
+    <li>右上に<b>「ログイン中：○○」</b>と出れば完了です。</li>
+    <li>ガイドは、右上の<b>「使い方ガイド」</b>から、いつでも見直せます。</li>
+  </ol></div>
+</section>
+
+<section>
+  <h2 id="ch2"><span class="no">2</span>スケジュール</h2>
+  <p class="sub">スタッフごとの予定を、1日または1週間で見られます。</p>
+  <div class="video"><video controls preload="metadata" playsinline src="videos/c2.mp4#t=1.5" aria-label="動画2：スケジュール"></video></div>
+  <div class="card"><ol class="steps">
+    <li><b>「日」「週」「週（日別）」</b>で表示を切り替えます。「前の週」「次の週」で移動し、「今週」で戻ります。</li>
+    <li>スタッフの名前の<b>ボタン</b>を押すと、その人の予定だけに絞れます。「全員」で元に戻ります。</li>
+    <li><b>「＋ 予定を追加」</b>を押し、件名・日付・担当スタッフ・時間を入れます。</li>
+    <li>面談や訪問は、<b>利用者</b>を選んでおくと、その方の予定として残ります。</li>
+    <li><b>「保存」</b>を押すと、全員の画面に反映されます。予定を押すと、編集や削除ができます。</li>
+  </ol></div>
+</section>
+
+<section>
+  <h2 id="ch3"><span class="no">3</span>新規受付から契約手続きまで</h2>
+  <p class="sub">依頼を受けてから契約、利用開始までの「やること」を、日付で記録します。</p>
+  <div class="video"><video controls preload="metadata" playsinline src="videos/c3.mp4#t=1.5" aria-label="動画3：新規受付から契約手続き"></video></div>
+  <div class="card"><ol class="steps">
+    <li><b>新規受付</b>画面で「＋ 新規受付を登録」を押し、氏名・受付日・依頼元などを入れて保存します。</li>
+    <li>「未対応」の方は<b>薄い赤</b>で表示され、受付からの経過日数が出ます。対応が遅れないように確認します。</li>
+    <li>各行の<b>「チェックリスト」</b>を開き、できたことの日付を入れます。「今日」ボタンで今日の日付が入ります。</li>
+    <li>チェックがそろうと<b>「契約手続きへ」</b>ボタンが出ます。</li>
+    <li><b>契約手続き</b>画面では、計画案の作成から送付先への到着確認まで、6つの進み具合を記録します。吹田市は、計画案の段階で受給者証が事業所に届くので、確認してから本計画を送ります。</li>
+    <li>6つがそろうと<b>「利用開始にする」</b>が出ます。押すと「利用開始・終了」画面へ移ります。</li>
+  </ol></div>
+</section>
+
+<section>
+  <h2 id="ch4"><span class="no">4</span>利用開始・終了と、手順の編集</h2>
+  <p class="sub">進行中の方と、終了・辞退の方を分けて管理します。やることの一覧は、事業所に合わせて直せます。</p>
+  <div class="video"><video controls preload="metadata" playsinline src="videos/c4.mp4#t=1.5" aria-label="動画4：利用開始・終了と手順の編集"></video></div>
+  <div class="card"><ol class="steps">
+    <li><b>利用開始・終了</b>画面では、利用中の方と、終了・辞退の方が分かれて並びます。</li>
+    <li>各利用者さんのチェックリストで、利用開始後の確認事項（サービス担当者会議、モニタリング時期の設定など）や、終了時の連絡を確認します。</li>
+    <li><b>流れ・手順</b>画面で、受付から終了までの全体の流れと、各段階のやることを確認できます。</li>
+    <li><b>「手順を編集」</b>で、項目名の変更・並べ替え・追加・削除ができます。入力済みの日付は、項目を消しても残ります。</li>
+  </ol></div>
+  <div class="note"><b>動画の画面について：</b>動画に出てくる名前・日付は、すべて説明用の架空のデータです（「（例）」と付いています）。</div>
+</section>
+
+<section>
+  <h2 id="faq">困ったとき</h2>
+  <p class="sub">よくある質問です。</p>
+  <details><summary>「接続できません」「閲覧のみ」と出る</summary><p>claude.ai にサインインした状態で、共有されたリンクから開いてください。「閲覧のみ」と出る場合は、管理者に、権限を Contributor 以上にしてもらってください。</p></details>
+  <details><summary>右上が「スタッフ未登録」のままになっている</summary><p>画面上部の「はじめに：あなたのスタッフ登録」で、ご自分の名前を選んでください。名前が一覧にない場合は、入力して登録します。</p></details>
+  <details><summary>名前を間違えて選んでしまった</summary><p>「スタッフ」画面の自分の行を、管理者に確認してもらってください。名前の書き換えと、スタッフの削除ができます。</p></details>
+  <details><summary>チェックリストの項目を変えたい</summary><p>「流れ・手順」画面の「手順を編集」から、全員が変更できます。変更は全員の画面に反映されます。</p></details>
+  <details><summary>利用者さんの情報を入れるときの注意</summary><p>氏名や連絡先は個人情報です。事業所の個人情報の取り扱いルールに沿って入力してください。必要以上に詳しい内容は、このアプリには入力しないでください。</p></details>
+</section>
+
+</div></main>
+<footer class="gut"><div class="col">アール相談支援事業所　相談支援ボード 使い方</div></footer>
