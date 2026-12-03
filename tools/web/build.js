@@ -1,10 +1,11 @@
 const fs=require('fs');
 const app=fs.readFileSync('/home/claude/soudan-board.html','utf8');
 const shim=fs.readFileSync('/home/claude/web/shim.js','utf8');
+const fbjs=fs.readFileSync('/home/claude/web/firebase.js','utf8');
 let out=app.replace("var MANUAL_URL='https://claude.ai/artifact/PE1BCRafa66nrGfJroxUPB';","var MANUAL_URL='./manual/';");
 if(out===app)throw new Error('MANUAL_URL not replaced');
 const i=out.lastIndexOf('<script>');
-out=out.slice(0,i)+'<script>\n'+shim+'\n</script>\n'+out.slice(i);
+out=out.slice(0,i)+'<script src="config.js"></script>\n<script>\n'+fbjs+'\n</script>\n<script>\n'+shim+'\n</script>\n'+out.slice(i);
 const doc='<!doctype html>\n<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark"><style>body{margin:0}</style></head><body>\n'+out+'\n</body></html>\n';
 fs.mkdirSync('/home/claude/web/dist/manual/videos',{recursive:true});
 fs.writeFileSync('/home/claude/web/dist/index.html',doc);
@@ -12,4 +13,5 @@ let man=fs.readFileSync('/home/claude/soudan-manual.html','utf8');
 fs.writeFileSync('/home/claude/web/dist/manual/index.html','<!doctype html>\n<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}</style></head><body>\n'+man+'\n</body></html>\n');
 for(const c of ['c1','c2','c3','c4'])fs.copyFileSync('/home/claude/rec/mp4/'+c+'.mp4','/home/claude/web/dist/manual/videos/'+c+'.mp4');
 fs.writeFileSync('/home/claude/web/dist/.nojekyll','');
+if(!fs.existsSync('/home/claude/web/dist/config.js'))fs.writeFileSync('/home/claude/web/dist/config.js',fs.readFileSync('/home/claude/web/config.sample.js','utf8'));
 console.log('built',doc.length);

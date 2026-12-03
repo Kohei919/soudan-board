@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function profile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function hasProfile() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function isAdmin() { return hasProfile() && profile().role == 'admin'; }
+    function canRead() { return hasProfile() && profile().role in ['admin', 'staff', 'viewer']; }
+    function canWrite() { return hasProfile() && profile().role in ['admin', 'staff']; }
+
+    // アカウント情報。本人と管理者だけが読める。作成・変更は管理者だけ（最初の1人を除く）。
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if isAdmin()
+        || (request.auth.uid == uid
+            && request.resource.data.role == 'admin'
+            && !exists(/databases/$(database)/documents/config/bootstrap));
+      allow update, delete: if isAdmin();
+    }
+
+    // 初期設定の完了マーク。作成は1回だけ。読み書きの変更・削除は誰にもさせない。
+    match /config/bootstrap {
+      allow create: if signedIn()
+        && request.resource.data.by == request.auth.uid
+        && !exists(/databases/$(database)/documents/config/bootstrap);
+      allow read, update, delete: if false;
+    }
+
+    // 手順の設定（流れ・手順タブ）
+    match /config/{docId} {
+      allow read: if canRead() && docId != 'bootstrap';
+      allow write: if canWrite() && docId != 'bootstrap';
+    }
+
+    match /staff/{docId}   { allow read: if canRead(); allow write: if canWrite(); }
+    match /clients/{docId} { allow read: if canRead(); allow write: if canWrite(); }
+    match /events/{docId}  { allow read: if canRead(); allow write: if canWrite(); }
+  }
+}

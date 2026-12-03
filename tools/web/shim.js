@@ -3,6 +3,7 @@
    - ログイン：管理者が発行したID＋PIN。※PINはこの端末内の本人確認用で、強固な認証ではありません。 */
 (function(){
 'use strict';
+if(window.__sbBackend)return; /* Firebase版が有効なときは使わない */
 var DK='sb-data-v1',UK='sb-users-v1',SK='sb-session-v1';
 function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}
